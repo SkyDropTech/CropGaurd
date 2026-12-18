@@ -1,0 +1,70 @@
+Design a single mobile screen for CropGuard, an Android app for Indian farmers to check crop disease by photographing a leaf.
+
+Context: the app is already designed. Home screen is cream (#F6F1E6) with a deep green header (#2E6035), a leaf mark inside a scan bracket as the logo, a crop row (tomato, onion, grape, pomegranate, banana), and one green button. The result screen uses the same header, a confidence bar, and a treatment card. This screen must look like it belongs between them.
+
+Screen: the camera capture step, shown when the farmer taps "पीक तपासा" on home.
+
+Layout top to bottom:
+1. Same deep green header bar (#2E6035), leaf-in-bracket mark at left, "पीक तपासा" in Noto Sans Devanagari, a back arrow at right. Header height 64.
+2. A large camera preview area filling the middle of the screen, rounded corners 20, showing a leaf held up to the camera against a blurred field background. Overlay a thin white scan-bracket frame in the centre (four corner brackets, 48px arms, 2px stroke) with a small hint label under it: "पानाचा फोटो घ्या, चांगला प्रकाश ठेवा".
+3. Below the preview, three small guide chips in a row on cream background: sun icon + "उन्हात", leaf icon + "पूर्ण पान", phone icon + "जवळून".
+4. A big circular shutter button centred at the bottom, 72px, white ring with green fill (#2E6035), sitting above a safe area.
+5. A small text link under the shutter: "गॅलरीतून निवडा".
+
+Include three states on one artboard, side by side:
+- ready: preview live, shutter enabled
+- too dark: a dark amber banner (#7E4E22 text on #D5CF74 background) across the top of the preview reading "प्रकाश कमी आहे, जास्त उन्हात फोटो घ्या", shutter still enabled
+- no leaf detected: the scan brackets turn amber, hint changes to "पान फ्रेममध्ये ठेवा", shutter disabled at 40 percent opacity
+
+Style: flat, no gradients, no drop shadows except a soft one on the shutter button, generous spacing, 16px side margins, 18-20px corner radii, all text in Noto Sans and Noto Sans Devanagari. Nothing decorative beyond the bracket motif. No stock illustrations of Western farms, the imagery should read as an Indian field.
+
+One repo, four folders. The app, the API that answers it, the model training that feeds the API, and the officer dashboard. Keeping them apart matters because the training folder carries a 2 GB dataset that must never sit in git.
+
+cropguard/
+  app/                          Android app, Kotlin + Compose
+    src/main/java/in/ait/cropguard/
+      MainActivity.kt
+      ui/theme/                 Color.kt, Type.kt, Theme.kt
+      ui/components/            ScanBracket.kt, CropChip.kt, ConfidenceBar.kt, TreatmentCard.kt
+      ui/screens/home/          HomeScreen.kt, HomeViewModel.kt
+      ui/screens/capture/       CaptureScreen.kt, CaptureViewModel.kt
+      ui/screens/result/        ResultScreen.kt, ResultViewModel.kt
+      ui/screens/history/       HistoryScreen.kt
+      ui/navigation/            CropGuardNav.kt
+      data/remote/              ApiService.kt, dto/
+      data/local/               AppDatabase.kt, dao/, entity/
+      data/repository/          DiagnosisRepository.kt
+      domain/model/             Diagnosis.kt, Crop.kt, Treatment.kt
+      util/                     ImageCompressor.kt, Connectivity.kt
+    src/main/res/
+      drawable/                 ic_logo.xml, ic_leaf.xml
+      values/strings.xml
+      values-mr/strings.xml     Marathi strings, same keys
+    build.gradle.kts
+
+  backend/                      FastAPI
+    app/main.py
+    app/api/v1/                 router.py, routes/diagnose.py, crops.py, treatments.py, officers.py
+    app/core/                   config.py, security.py
+    app/schemas/                diagnosis.py, crop.py, treatment.py
+    app/services/               inference_service.py, treatment_service.py, triage_service.py
+    app/repositories/           diagnosis_repo.py, treatment_repo.py
+    app/db/                     session.py, models.py, migrations/
+    app/ml/                     model.py, preprocess.py, labels.json
+    models/                     cropguard_effnet.onnx
+    tests/
+    requirements.txt, .env.example, Dockerfile
+
+  ml/                           training only, not deployed
+    data/raw/                   PlantVillage, PlantDoc
+    data/processed/
+    notebooks/                  01_eda.ipynb, 02_train.ipynb, 03_eval.ipynb
+    src/                        dataset.py, train.py, evaluate.py, export_onnx.py
+    artifacts/
+
+  dashboard/                    officer view
+    static/                     index.html, style.css, app.js
+    data/                       demo_districts.json
+
+  docs/                         architecture.png, api.md, sources.md, vyom-deck.pdf
+  README.md, .gitignore, docker-compose.yml
