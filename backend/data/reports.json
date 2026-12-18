@@ -1,5 +1,40 @@
 [
   {
+    "server_report_id": "SRV-8B82DDBC4A",
+    "client_report_id": "CG-839641",
+    "idempotency_key": "725b0337-c236-4ff9-9ec8-785ebb3df78c",
+    "farmer_id": "farmer-device-1",
+    "created_at": "2026-12-18T16:34:06.979Z",
+    "synced_at": "2026-12-18T16:34:06.031816+00:00",
+    "image_object_key": "leaf-images/farmer-device-1/801688bb074045de80bcfb89034aa8bd.jpg",
+    "image_size_bytes": 56043,
+    "mobile_prediction": {
+      "class_id": "Onion_Stemphylium_leaf_blight_and_collectrichum_leaf_blight",
+      "crop": "Onion",
+      "disease": "Stemphylium / Colletotrichum Blight",
+      "confidence": 99.0,
+      "is_uncertain": false,
+      "model_version": "mobilenet_v3_small"
+    },
+    "cloud_prediction": {
+      "class_id": "unknown",
+      "crop": "Uncertain",
+      "disease": "Uncertain / Unknown",
+      "confidence": 26.12,
+      "top1_prob": 0.2612,
+      "margin": 0.084,
+      "is_uncertain": true,
+      "model_version": "mobilenet_v3_large",
+      "trained_checkpoint": true
+    },
+    "hybrid_comparison": {
+      "agreement_status": "cloud_uncertain",
+      "disagreement_flagged": true,
+      "review_status": "pending_review",
+      "reason": "Cloud model was uncertain; flagged for investigation."
+    }
+  },
+  {
     "server_report_id": "SRV-EC515C3CB9",
     "client_report_id": "CG-LIVE-1",
     "idempotency_key": "idem-live-1",

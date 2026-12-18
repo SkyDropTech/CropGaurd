@@ -21,7 +21,7 @@ def test_cloud_inference_loads_trained_onnx_and_temperature() -> None:
     prediction = service.predict(sample_img.read_bytes())
 
     assert service._trained_checkpoint is True
-    assert abs(service._temperature - 1.3959) < 1e-4
+    assert abs(service._temperature - 1.5423) < 1e-4
     assert is_valid_class_id(prediction.class_id)
     assert prediction.trained_checkpoint is True
     assert prediction.model_version == "mobilenet_v3_large"

@@ -57,6 +57,57 @@ export interface SyncQueueItem {
   serverReportId?: string
 }
 
+export interface StoredInvestigationImage {
+  localId: string
+  imageId: string
+  purpose: string
+  description?: string
+  uploaded: boolean
+  createdAt: string
+}
+
+export interface StoredInvestigationRecord {
+  idempotencyKey: string
+  caseId?: string
+  reportId?: string
+  language: 'mr' | 'hi' | 'en'
+  cropId: string
+  anomalyReason: string
+  aiAnalysis?: {
+    mobile_class_id?: string
+    mobile_crop?: string
+    mobile_disease?: string
+    mobile_confidence?: number
+    is_uncertain: boolean
+    disagreement_flagged?: boolean
+    model_version?: string
+  }
+  location?: {
+    district?: string
+    taluka?: string
+    village?: string
+    coordinates?: { lat: number; lng: number; consented: boolean }
+  }
+  collectedSlots: Record<string, unknown>
+  askedTopics: string[]
+  skippedTopics: string[]
+  conversationHistory: Array<{
+    role: 'assistant' | 'farmer'
+    text: string
+    timestamp: string
+    topic?: string
+    skipped?: boolean
+  }>
+  originalImageId?: string
+  originalImageUploaded?: boolean
+  additionalImages: StoredInvestigationImage[]
+  investigationComplete: boolean
+  syncStatus: SyncStatus
+  lastError?: string
+  createdAt: string
+  updatedAt: string
+}
+
 export interface CropGuardDB extends DBSchema {
   reports: {
     key: string
@@ -78,10 +129,17 @@ export interface CropGuardDB extends DBSchema {
       'by-createdAt': string
     }
   }
+  investigations: {
+    key: string
+    value: StoredInvestigationRecord
+    indexes: {
+      'by-syncStatus': SyncStatus
+    }
+  }
 }
 
 export const DB_NAME = 'cropguard-db'
-export const DB_VERSION = 1
+export const DB_VERSION = 2
 
 let dbPromise: Promise<IDBPDatabase<CropGuardDB>> | null = null
 
@@ -105,6 +163,13 @@ export function getDb(): Promise<IDBPDatabase<CropGuardDB>> {
           })
           queueStore.createIndex('by-status', 'status')
           queueStore.createIndex('by-createdAt', 'createdAt')
+        }
+
+        if (!db.objectStoreNames.contains('investigations')) {
+          const invStore = db.createObjectStore('investigations', {
+            keyPath: 'idempotencyKey',
+          })
+          invStore.createIndex('by-syncStatus', 'syncStatus')
         }
       },
     })

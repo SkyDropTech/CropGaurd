@@ -96,6 +96,7 @@ export default function ResultPage() {
             diagnosis={diagnosis}
             initialLanguage={language}
             isOnline={isOnline}
+            photo={photo}
           />
         </>
       )}

@@ -9,6 +9,7 @@ import {
 } from '../../services/storage/reportRepository.ts'
 import { getPendingSyncCount } from '../../services/sync/syncQueue.ts'
 import { syncPendingReports } from '../../services/sync/syncEngine.ts'
+import { syncPendingInvestigations } from '../../services/sync/investigationSync.ts'
 import { FarmerContext } from './farmer-context.js'
 
 const LANGUAGE_KEY = 'cropguard-farmer-language'
@@ -157,9 +158,11 @@ export function FarmerProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    if (!isOnline || pendingSyncCount === 0) return undefined
+    if (!isOnline) return undefined
     let cancelled = false
     ;(async () => {
+      await syncPendingInvestigations()
+      if (pendingSyncCount === 0) return
       const summary = await syncPendingReports()
       if (!cancelled) {
         setLastSyncSummary(summary)
@@ -215,6 +218,7 @@ export function FarmerProvider({ children }) {
     if (!isOnline || isSyncing) return { attempted: 0, confirmed: 0, failed: 0 }
     setIsSyncing(true)
     try {
+      await syncPendingInvestigations()
       const summary = await syncPendingReports()
       setLastSyncSummary(summary)
       await refreshReports()
