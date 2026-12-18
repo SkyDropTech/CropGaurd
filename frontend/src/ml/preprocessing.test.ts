@@ -32,9 +32,9 @@ describe('M2 ONNX preprocessing & open-set uncertainty rejection', () => {
     expect(probs[0]).toBeGreaterThan(probs[2])
   })
 
-  it('accepts a clear, high-confidence PlantVillage prediction', () => {
-    const logits = new Array(21).fill(-4)
-    logits[12] = 6 // Tomato_Early_blight
+  it('accepts a clear, high-confidence 8-crop prediction', () => {
+    const logits = new Array(44).fill(-4)
+    logits[35] = 6 // Tomato_Early_blight
 
     const result = evaluatePrediction(logits)
     expect(result.isUncertain).toBe(false)
@@ -46,7 +46,7 @@ describe('M2 ONNX preprocessing & open-set uncertainty rejection', () => {
 
   it('rejects ambiguous / low-confidence predictions as uncertain', () => {
     // Uniform logits -> low confidence, low margin, high entropy
-    const logits = new Array(21).fill(0)
+    const logits = new Array(44).fill(0)
     const result = evaluatePrediction(logits)
 
     expect(result.isUncertain).toBe(true)
@@ -57,8 +57,8 @@ describe('M2 ONNX preprocessing & open-set uncertainty rejection', () => {
   })
 
   it('applies temperature scaling before softmax', () => {
-    const logits = new Array(21).fill(0)
-    logits[12] = 3.0
+    const logits = new Array(44).fill(0)
+    logits[35] = 3.0
 
     const uncalibrated = evaluatePrediction(logits, undefined, 1.0)
     const calibrated = evaluatePrediction(logits, undefined, 1.5)
@@ -67,9 +67,9 @@ describe('M2 ONNX preprocessing & open-set uncertainty rejection', () => {
   })
 
   it('constrains predictions to the farmer-selected crop when cropFilter is set', () => {
-    const logits = new Array(21).fill(-5)
-    logits[8] = 8.0 // Potato_Early_blight higher than Tomato
-    logits[12] = 6.0 // Tomato_Early_blight
+    const logits = new Array(44).fill(-5)
+    logits[16] = 8.0 // Potato_Early_blight higher than Tomato
+    logits[35] = 6.0 // Tomato_Early_blight
 
     const result = evaluatePrediction(logits, undefined, 1.0, 'tomato')
     expect(result.classId).toBe('Tomato_Early_blight')

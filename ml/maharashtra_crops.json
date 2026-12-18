@@ -2,27 +2,12 @@
   "crops": [
     { "id": "tomato", "nameEn": "Tomato", "nameMr": "टोमॅटो", "modelSupported": true },
     { "id": "potato", "nameEn": "Potato", "nameMr": "बटाटा", "modelSupported": true },
-    { "id": "bell_pepper", "nameEn": "Bell Pepper", "nameMr": "ढोबळी मिरची", "modelSupported": true },
-    { "id": "maize", "nameEn": "Maize / Corn", "nameMr": "मका", "modelSupported": true },
-    { "id": "grape", "nameEn": "Grape", "nameMr": "द्राक्षे", "modelSupported": true },
-    { "id": "soybean", "nameEn": "Soybean", "nameMr": "सोयाबीन", "modelSupported": false },
-    { "id": "cotton", "nameEn": "Cotton", "nameMr": "कापूस", "modelSupported": false },
-    { "id": "onion", "nameEn": "Onion", "nameMr": "कांदा", "modelSupported": false },
-    { "id": "chilli", "nameEn": "Chilli", "nameMr": "मिरची", "modelSupported": false },
-    { "id": "sugarcane", "nameEn": "Sugarcane", "nameMr": "ऊस", "modelSupported": false },
-    { "id": "pomegranate", "nameEn": "Pomegranate", "nameMr": "डाळिंब", "modelSupported": false },
-    { "id": "tur", "nameEn": "Pigeonpea (Tur)", "nameMr": "तूर", "modelSupported": false },
-    { "id": "gram", "nameEn": "Chickpea (Harbhara)", "nameMr": "हरभरा", "modelSupported": false },
-    { "id": "other", "nameEn": "Other Crop", "nameMr": "इतर पीक", "modelSupported": false }
-  ],
-  "field_diseases": [
-    { "cropId": "soybean", "id": "Soybean_Rust", "nameEn": "Soybean Rust", "nameMr": "सोयाबीन तांबेरा" },
-    { "cropId": "soybean", "id": "Soybean_Leaf_Spot", "nameEn": "Soybean Leaf Spot", "nameMr": "सोयाबीन पानांवरील ठिपके" },
-    { "cropId": "cotton", "id": "Cotton_Leaf_Curl", "nameEn": "Cotton Leaf Curl", "nameMr": "कापूस पानमुरगळ" },
-    { "cropId": "cotton", "id": "Cotton_Alternaria_Blight", "nameEn": "Alternaria Leaf Blight", "nameMr": "कापूस करपा" },
-    { "cropId": "onion", "id": "Onion_Downy_Mildew", "nameEn": "Downy Mildew", "nameMr": "कांदा केवडा" },
-    { "cropId": "onion", "id": "Onion_Purple_Blotch", "nameEn": "Purple Blotch", "nameMr": "जांभळा करपा" },
-    { "cropId": "chilli", "id": "Chilli_Leaf_Curl", "nameEn": "Chilli Leaf Curl", "nameMr": "मिरची चुरडा-मुरडा" },
-    { "cropId": "pomegranate", "id": "Pomegranate_Bacterial_Blight", "nameEn": "Bacterial Blight (Telya)", "nameMr": "डाळिंब तेल्या रोग" }
+    { "id": "banana", "nameEn": "Banana", "nameMr": "केळी", "modelSupported": true },
+    { "id": "soybean", "nameEn": "Soybean", "nameMr": "सोयाबीन", "modelSupported": true },
+    { "id": "cotton", "nameEn": "Cotton", "nameMr": "कापूस", "modelSupported": true },
+    { "id": "onion", "nameEn": "Onion", "nameMr": "कांदा", "modelSupported": true },
+    { "id": "sugarcane", "nameEn": "Sugarcane", "nameMr": "ऊस", "modelSupported": true },
+    { "id": "pomegranate", "nameEn": "Pomegranate", "nameMr": "डाळिंब", "modelSupported": true },
+    { "id": "other", "nameEn": "Unsupported / Other Plant", "nameMr": "इतर पीक (मॉडेलबाहेर)", "modelSupported": false }
   ]
 }

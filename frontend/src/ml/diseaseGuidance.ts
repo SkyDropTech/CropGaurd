@@ -90,13 +90,19 @@ export function getDiseaseCareGuidance(classId?: string, isUncertain?: boolean):
   if (isUncertain || !classId || classId === 'unknown') {
     return UNCERTAIN_CARE
   }
-  if (classId.endsWith('_healthy')) {
+  const lower = classId.toLowerCase()
+  if (lower.endsWith('_healthy') || lower.endsWith('_healthy_leaf')) {
     return HEALTHY_CARE
   }
-  if (classId.includes('Virus') || classId.includes('virus')) {
+  if (lower.includes('virus') || lower.includes('grassy_shoot') || lower.includes('yellow_leaf')) {
     return VIRAL_CARE
   }
-  if (classId.includes('Spider_mites') || classId.includes('Bacterial_spot')) {
+  if (
+    lower.includes('spider_mites') ||
+    lower.includes('bacterial') ||
+    lower.includes('xamthomonas') ||
+    lower.includes('ectomyelois')
+  ) {
     return MITE_BACTERIAL_CARE
   }
   return FUNGAL_BLIGHT_SPOT_CARE

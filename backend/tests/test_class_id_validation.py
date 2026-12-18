@@ -30,7 +30,7 @@ class FakeCloudInference:
 
 def test_every_plantvillage_class_id_maps_to_disease_label() -> None:
     registry = load_class_registry()
-    assert len(registry) == 21
+    assert len(registry) == 44
     for class_id, entry in registry.items():
         assert is_valid_class_id(class_id) is True
         assert get_disease_label_for_class_id(class_id) == entry["diseaseEn"]

@@ -66,13 +66,13 @@ def test_metrics_and_temperature_calibration() -> None:
 
 def test_pytorch_and_onnx_prediction_parity() -> None:
     root = Path(__file__).resolve().parents[1]
-    ckpt = root / "ml" / "artifacts" / "mobilenet_v3_small_best.pt"
+    ckpt = root / "ml" / "artifacts_8crops_small" / "mobilenet_v3_small_best.pt"
     onnx_path = root / "frontend" / "public" / "models" / "mobilenetv3_plantvillage_int8.onnx"
-    smoke_dir = root / "ml" / "data_smoke_test"
+    smoke_dir = root / "ml" / "data_8crops" / "Tomato_Early_blight"
     if not (ckpt.exists() and onnx_path.exists() and smoke_dir.exists()):
         return
 
-    model = build_backbone("mobilenet_v3_small", 21)
+    model = build_backbone("mobilenet_v3_small", 44)
     model.load_state_dict(torch.load(ckpt, map_location="cpu", weights_only=True))
     model.eval()
 

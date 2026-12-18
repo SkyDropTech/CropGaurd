@@ -86,8 +86,12 @@ export function softmax(logits: ArrayLike<number>): number[] {
 const CROP_PREFIX_MAP = {
   tomato: 'Tomato_',
   potato: 'Potato_',
-  grape: 'Grape_',
-  maize: 'Corn_',
+  banana: 'Banana_',
+  soybean: 'Soybean_',
+  cotton: 'Cotton_',
+  onion: 'Onion_',
+  sugarcane: 'Sugarcane_',
+  pomegranate: 'Pomegranate_',
 }
 
 export function evaluatePrediction(

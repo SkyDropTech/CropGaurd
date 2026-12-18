@@ -281,6 +281,7 @@ def train_and_evaluate(
 ) -> dict[str, object]:
     set_deterministic(seed)
     samples, dataset_stats = discover_and_deduplicate(data_dir, classes_path)
+    num_classes = len(json.loads(classes_path.read_text(encoding="utf-8")))
     if max_per_class > 0:
         rng = random.Random(seed)
         by_cls: dict[int, list[SampleItem]] = {}
@@ -305,9 +306,9 @@ def train_and_evaluate(
     test_loader = DataLoader(LeafDataset(test_s, build_transforms(False)), batch_size=batch_size, shuffle=False)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = build_backbone(arch, num_classes=21).to(device)
+    model = build_backbone(arch, num_classes=num_classes).to(device)
 
-    counts = np.bincount([s.label for s in train_s], minlength=21).astype(np.float32)
+    counts = np.bincount([s.label for s in train_s], minlength=num_classes).astype(np.float32)
     weights = np.where(counts > 0, counts.sum() / (len(counts) * np.maximum(counts, 1.0)), 0.0)
     criterion = nn.CrossEntropyLoss(weight=torch.tensor(weights, device=device))
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
@@ -356,7 +357,9 @@ def train_and_evaluate(
             model.classifier.eval()
             with torch.no_grad():
                 val_logits = model.classifier(val_x.to(device)).cpu()
-            val_metrics = compute_classification_metrics(val_y.numpy(), val_logits.argmax(dim=1).numpy())
+            val_metrics = compute_classification_metrics(
+                val_y.numpy(), val_logits.argmax(dim=1).numpy(), num_classes=num_classes
+            )
             if (epoch + 1) % 5 == 0 or epoch == epochs - 1:
                 print(
                     f"Head Epoch {epoch + 1}/{epochs} | val_acc={val_metrics['accuracy']:.4f} | val_macro_f1={val_metrics['macro_f1']:.4f}",
@@ -390,7 +393,9 @@ def train_and_evaluate(
 
             val_logits, val_labels = collect_logits(model, val_loader, device)
             val_preds = val_logits.argmax(dim=1).numpy()
-            val_metrics = compute_classification_metrics(val_labels.numpy(), val_preds)
+            val_metrics = compute_classification_metrics(
+            val_labels.numpy(), val_preds, num_classes=num_classes
+        )
             print(
                 f"Epoch {epoch + 1}/{epochs} | val_acc={val_metrics['accuracy']:.4f} | val_macro_f1={val_metrics['macro_f1']:.4f}",
                 flush=True,
@@ -406,7 +411,9 @@ def train_and_evaluate(
     temperature = fit_temperature(val_logits, val_labels)
     test_np_logits = test_logits.numpy()
     test_np_labels = test_labels.numpy()
-    test_metrics = compute_classification_metrics(test_np_labels, np.argmax(test_np_logits, axis=1))
+    test_metrics = compute_classification_metrics(
+        test_np_labels, np.argmax(test_np_logits, axis=1), num_classes=num_classes
+    )
 
     report = {
         "architecture": arch,

@@ -7,8 +7,8 @@ import {
 } from './plantVillageClasses.ts'
 
 describe('plantVillageClasses single source of truth', () => {
-  it('maps every one of the 21 PlantVillage class_ids and unknown to a unique canonical label', () => {
-    expect(PLANT_VILLAGE_CLASSES).toHaveLength(21)
+  it('maps every one of the 44 8-crop class_ids and unknown to a unique canonical label', () => {
+    expect(PLANT_VILLAGE_CLASSES).toHaveLength(44)
 
     for (const entry of PLANT_VILLAGE_CLASSES) {
       expect(isValidClassId(entry.id)).toBe(true)

@@ -55,8 +55,9 @@ def export_onnx(
     quantize_int8: bool = True,
     arch: str = "mobilenet_v3_small",
     temperature: float = 1.0,
+    num_classes: int = 44,
 ) -> Path:
-    model, is_trained = build_model(num_classes=21, weights_path=weights_path, arch=arch)
+    model, is_trained = build_model(num_classes=num_classes, weights_path=weights_path, arch=arch)
     dummy_input = torch.randn(1, 3, 224, 224)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -103,7 +104,7 @@ def export_onnx(
     meta_path = output_path.with_suffix(".meta.json")
     meta = {
         "architecture": arch,
-        "num_classes": 21,
+        "num_classes": num_classes,
         "input_shape": [1, 3, 224, 224],
         "normalization": {
             "mean": [0.485, 0.456, 0.406],
@@ -148,6 +149,7 @@ def main() -> None:
         default="mobilenet_v3_small",
     )
     parser.add_argument("--temperature", type=float, default=1.0)
+    parser.add_argument("--num-classes", type=int, default=44)
     args = parser.parse_args()
     export_onnx(
         args.output,
@@ -155,6 +157,7 @@ def main() -> None:
         quantize_int8=not args.no_quantize,
         arch=args.arch,
         temperature=args.temperature,
+        num_classes=args.num_classes,
     )
 
 
