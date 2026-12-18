@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Camera, Check, ImagePlus, Leaf, RotateCcw, Sun } from 'lucide-react'
+import { AlertTriangle, Camera, Check, ImagePlus, Leaf, RotateCcw, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import sampleLeaf from '../../../assets/sample-tomato-leaf.png'
+import { MAHARASHTRA_CROPS, getMaharashtraCrop } from '../../../ml/maharashtraRegistry.ts'
 import PhotoInputFields from '../components/PhotoPicker.jsx'
 import usePhotoPicker from '../hooks/usePhotoPicker.js'
 import { useFarmer } from '../useFarmer.js'
@@ -9,10 +10,11 @@ import { translate } from '../translations.js'
 
 export default function CapturePage() {
   const navigate = useNavigate()
-  const { language, photo, setPhoto } = useFarmer()
+  const { language, photo, selectedCrop, setPhoto, setSelectedCrop } = useFarmer()
   const [imageError, setImageError] = useState('')
   const t = (key) => translate(language, key)
   const picker = usePhotoPicker({ language, onPhoto: handlePhoto })
+  const cropMeta = selectedCrop !== 'auto' ? getMaharashtraCrop(selectedCrop) : undefined
 
   function handlePhoto(selectedPhoto) {
     setPhoto(selectedPhoto)
@@ -101,6 +103,60 @@ export default function CapturePage() {
 
           {(picker.error || imageError) && (
             <p className="farmer-form-error" role="alert">{picker.error || imageError}</p>
+          )}
+
+          <div className="capture-crop-select" style={{ marginTop: 12 }}>
+            <label
+              htmlFor="farmer-crop-select"
+              style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6 }}
+            >
+              {t('selectCropLabel')}
+            </label>
+            <select
+              id="farmer-crop-select"
+              onChange={(event) => setSelectedCrop(event.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: '1px solid #cbd5e1',
+                background: '#fff',
+                fontSize: 14,
+              }}
+              value={selectedCrop}
+            >
+              <option value="auto">{t('autoDetectCrop')}</option>
+              {MAHARASHTRA_CROPS.map((crop) => (
+                <option key={crop.id} value={crop.id}>
+                  {language === 'mr' ? `${crop.nameMr} (${crop.nameEn})` : crop.nameEn}
+                </option>
+              ))}
+            </select>
+            {cropMeta && !cropMeta.modelSupported && (
+              <p className="farmer-offline-note" role="note">
+                {t('fieldDataNote')}
+              </p>
+            )}
+          </div>
+
+          {photo?.qualityWarnings?.length > 0 && (
+            <div className="capture-quality-warning" role="status">
+              <AlertTriangle aria-hidden="true" size={17} />
+              <div>
+                <strong>{t('qualityWarningTitle')}</strong>
+                <ul>
+                  {photo.qualityWarnings.map((warning) => {
+                    const key =
+                      warning === 'low-resolution'
+                        ? 'qualityLowResolution'
+                        : warning === 'too-dark'
+                          ? 'qualityTooDark'
+                          : 'qualityTooBright'
+                    return <li key={warning}>{t(key)}</li>
+                  })}
+                </ul>
+              </div>
+            </div>
           )}
 
           <button

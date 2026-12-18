@@ -118,7 +118,10 @@ export default function FarmerHome() {
                   <span>{t('tomato')}</span>
                   <span className="farmer-recent-card__date">
                     <CheckCircle2 aria-hidden="true" size={15} />
-                    {t('recentDate')}
+                    {new Date(recentReport.createdAt).toLocaleDateString(
+                      language === 'mr' ? 'mr-IN' : 'en-IN',
+                      { day: 'numeric', month: 'short', year: 'numeric' },
+                    )}
                   </span>
                 </div>
                 <div className="farmer-confidence">

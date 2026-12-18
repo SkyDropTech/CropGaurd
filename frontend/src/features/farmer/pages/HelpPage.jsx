@@ -1,5 +1,6 @@
 import { ArrowRight, Camera, CircleHelp, Leaf, Sun, ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import DevDiagnosticsPanel from '../components/DevDiagnosticsPanel.jsx'
 import { useFarmer } from '../useFarmer.js'
 import { translate } from '../translations.js'
 
@@ -34,6 +35,7 @@ export default function HelpPage() {
         <span>{t('scanNow')}</span>
         <ArrowRight aria-hidden="true" className="farmer-action__arrow" size={18} />
       </Link>
+      <DevDiagnosticsPanel />
     </section>
   )
 }

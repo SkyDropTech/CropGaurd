@@ -34,12 +34,12 @@ import {
   GeoJSON,
   MapContainer,
   ScaleControl,
-  TileLayer,
   ZoomControl,
   useMap,
 } from 'react-leaflet'
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge, Card, PageHeader } from '../../../components/ui/index.jsx'
+import { getCanonicalDiseaseLabel } from '../../../ml/plantVillageClasses.ts'
 import leafPhoto from '../../../assets/sample-tomato-leaf.png'
 
 const trendData = [
@@ -203,10 +203,6 @@ function DistrictIntensityMap() {
           scrollWheelZoom={false}
           className="officer-leaflet-map"
         >
-          <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          />
           <GeoJSON
             key={selectedDistrict}
             ref={layerRef}
@@ -367,7 +363,26 @@ function OutbreaksCard() {
   )
 }
 
-function RecentReportsCard() {
+function resolveSyncedReportRow(report) {
+  if (report.server_report_id) {
+    const classId = report.mobile_prediction?.class_id
+    const canonicalDisease = getCanonicalDiseaseLabel(classId)
+    return {
+      id: report.client_report_id || report.server_report_id,
+      village: report.farmer_id || 'Field',
+      taluka: '—',
+      district: 'Maharashtra',
+      crop: report.mobile_prediction?.crop || 'Unknown',
+      disease: canonicalDisease ?? report.mobile_prediction?.disease ?? 'Unknown',
+      confidence: Math.round(report.mobile_prediction?.confidence ?? 0),
+      date: report.created_at,
+    }
+  }
+  return report
+}
+
+function RecentReportsCard({ reportList = reports }) {
+  const rows = reportList.map(resolveSyncedReportRow)
   return (
     <Card className="officer-widget officer-reports-card">
       <div className="officer-widget-header">
@@ -380,7 +395,7 @@ function RecentReportsCard() {
             <tr><th>#</th><th>Report ID</th><th>Village</th><th>Taluka</th><th>District</th><th>Crop</th><th>Disease (Prediction)</th><th>Confidence</th><th>Date</th></tr>
           </thead>
           <tbody>
-            {reports.map((report, index) => (
+            {rows.map((report, index) => (
               <tr key={report.id}>
                 <td>{index + 1}</td>
                 <td><Link to={`/officer/reports?report=${report.id}`}>{report.id}</Link></td>
@@ -440,11 +455,47 @@ function QuickActionsCard() {
   )
 }
 
-export default function OfficerDashboard() {
+const API_BASE =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
+  'http://127.0.0.1:8000/api/v1'
+
+export default function OfficerDashboard({ syncedReports = undefined } = {}) {
+  const [liveReports, setLiveReports] = useState(null)
+
+  useEffect(() => {
+    if (syncedReports !== undefined) return undefined
+    let cancelled = false
+    ;(async () => {
+      try {
+        const tokenRes = await fetch(`${API_BASE}/auth/token`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ user_id: 'officer-dashboard-1', role: 'officer' }),
+        })
+        if (!tokenRes.ok) return
+        const { access_token: token } = await tokenRes.json()
+        const res = await fetch(`${API_BASE}/reports`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (!res.ok) return
+        const data = await res.json()
+        if (!cancelled && Array.isArray(data) && data.length > 0) {
+          setLiveReports(data)
+        }
+      } catch {
+        // Offline or backend unavailable: preserve demo preview.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [syncedReports])
+
+  const activeReportList = syncedReports ?? liveReports ?? reports
   const metrics = [
     { label: 'Total Reports', value: '12,842', icon: Leaf, tone: 'green', note: '+24% vs last week', to: '/officer/reports' },
     { label: 'Diseases Detected', value: '26', icon: Bug, tone: 'amber', note: 'Across monitored crops', to: '/officer/analytics' },
-    { label: 'Districts Monitored', value: '36', icon: MapPin, tone: 'green', note: '100% coverage', to: '/officer/surveillance-map' },
+    { label: 'Districts Monitored', value: '35', icon: MapPin, tone: 'green', note: '2011 Census boundaries', to: '/officer/surveillance-map' },
     { label: 'Talukas', value: '358', icon: Layers, tone: 'mint', note: 'Across Maharashtra', to: '/officer/master-data' },
     { label: 'Villages', value: '8,412', icon: House, tone: 'green', note: 'Reporting locations', to: '/officer/master-data' },
     { label: 'Active Outbreaks', value: '6', icon: AlertTriangle, tone: 'red', note: '3 need attention', to: '/officer/outbreak-alerts' },
@@ -484,7 +535,7 @@ export default function OfficerDashboard() {
       </div>
 
       <div className="officer-lower-grid">
-        <RecentReportsCard />
+        <RecentReportsCard reportList={activeReportList} />
         <QuickActionsCard />
       </div>
 

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation, Outlet, Link, NavLink } from 'react-router-dom'
-import { ArrowLeft, Bell, CircleHelp, FileText, House, Leaf } from 'lucide-react'
+import { ArrowLeft, Bell, CloudOff, CloudUpload, CircleHelp, FileText, House, Leaf, Wifi } from 'lucide-react'
 import { FarmerProvider } from './FarmerContext.jsx'
 import { useFarmer } from './useFarmer.js'
 import { translate } from './translations.js'
@@ -8,15 +8,15 @@ import './farmer.css'
 
 const pageTitles = {
   '/farmer/capture': 'captureTitle',
-  '/farmer/analyzing': 'analyzingTitle',
-  '/farmer/result': 'resultTitle',
+  '/farmer/analyzing': 'analyzingOnDeviceTitle',
+  '/farmer/result': 'resultOnDeviceTitle',
   '/farmer/success': 'successTitle',
   '/farmer/reports': 'reportsTitle',
   '/farmer/help': 'helpTitle',
 }
 
 function FarmerFrame() {
-  const { language, setLanguage } = useFarmer()
+  const { isOnline, language, pendingSyncCount, setLanguage } = useFarmer()
   const { pathname } = useLocation()
   const t = (key) => translate(language, key)
   const isHome = pathname === '/farmer'
@@ -69,6 +69,27 @@ function FarmerFrame() {
           )}
 
           <div className="farmer-header__actions">
+            <span
+              className={`farmer-connectivity ${isOnline ? 'is-online' : 'is-offline'}`}
+              role="status"
+            >
+              {isOnline ? (
+                <Wifi aria-hidden="true" size={14} />
+              ) : (
+                <CloudOff aria-hidden="true" size={14} />
+              )}
+              <span>{isOnline ? t('onlineStatus') : t('offlineStatus')}</span>
+            </span>
+            {pendingSyncCount > 0 && (
+              <Link
+                aria-label={`${pendingSyncCount} ${t('pendingSyncLabel')}`}
+                className="farmer-pending-sync"
+                to="/farmer/reports"
+              >
+                <CloudUpload aria-hidden="true" size={14} />
+                <span>{pendingSyncCount}</span>
+              </Link>
+            )}
             <button
               aria-label={t('switchLanguage')}
               className="farmer-language"

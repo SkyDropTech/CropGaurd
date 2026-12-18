@@ -12,6 +12,7 @@ import ReportsPage from './features/farmer/pages/ReportsPage.jsx'
 import ReportDetailPage from './features/farmer/pages/ReportDetailPage.jsx'
 import HelpPage from './features/farmer/pages/HelpPage.jsx'
 import OfficerSectionPage from './features/officer/pages/OfficerSectionPage.jsx'
+import ReviewQueuePage from './features/officer/pages/ReviewQueuePage.jsx'
 import { LoadingSpinner } from './components/ui/index.jsx'
 
 const OfficerDashboard = lazy(() => import('./features/officer/pages/OfficerDashboard.jsx'))
@@ -43,7 +44,7 @@ export default function App() {
         <Route path="surveillance-map" element={<OfficerSectionPage />} />
         <Route path="reports" element={<OfficerSectionPage />} />
         <Route path="outbreak-alerts" element={<OfficerSectionPage />} />
-        <Route path="review-queue" element={<OfficerSectionPage />} />
+        <Route path="review-queue" element={<ReviewQueuePage />} />
         <Route path="advisories" element={<OfficerSectionPage />} />
         <Route path="analytics" element={<OfficerSectionPage />} />
         <Route path="master-data" element={<OfficerSectionPage />} />

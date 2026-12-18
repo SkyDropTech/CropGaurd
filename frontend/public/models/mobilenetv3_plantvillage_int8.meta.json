@@ -1,0 +1,27 @@
+{
+  "architecture": "mobilenet_v3_small",
+  "num_classes": 21,
+  "input_shape": [
+    1,
+    3,
+    224,
+    224
+  ],
+  "normalization": {
+    "mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "trained_checkpoint": true,
+  "quantized_int8": false,
+  "precision": "fp32",
+  "temperature": 1.0803,
+  "note": "Trained PlantVillage 21-class checkpoint (FP32 self-contained ONNX; filename retained for consumer compatibility)."
+}

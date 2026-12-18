@@ -611,15 +611,6 @@
   font-family: inherit;
 }
 
-.officer-leaflet-map .leaflet-tile-pane {
-  filter: saturate(.68) brightness(1.05);
-}
-
-.officer-leaflet-map .leaflet-control-attribution {
-  padding: 2px 5px;
-  border-radius: 5px 0 0;
-  font-size: 8px;
-}
 
 .officer-leaflet-map .leaflet-control-zoom a {
   color: #166534;

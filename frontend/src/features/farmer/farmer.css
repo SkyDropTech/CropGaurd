@@ -891,44 +891,11 @@
   line-height: 1.4;
 }
 
-.treatment-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  color: #166534;
-}
-
-.treatment-row > svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
-}
-
-.treatment-row p,
-.treatment-safety p {
+.treatment-demo-warning {
   margin: 0;
-  color: #33483b;
+  color: #7c2d12;
   font-size: 12px;
   line-height: 1.6;
-}
-
-.treatment-row strong,
-.treatment-safety strong {
-  color: #17231c;
-  font-weight: 700;
-}
-
-.treatment-safety {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding-top: 12px;
-  border-top: 1px solid #d7e9d8;
-  color: #166534;
-}
-
-.treatment-safety > svg {
-  flex: 0 0 auto;
-  margin-top: 2px;
 }
 
 .advisory-note {
@@ -1680,4 +1647,93 @@
     width: 14px;
     height: 14px;
   }
+}
+
+
+/* M1 Offline-first status, sync badges & photo quality notice */
+.farmer-connectivity {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.farmer-connectivity.is-online {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.farmer-connectivity.is-offline {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.farmer-pending-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #075985;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.capture-quality-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 13px;
+}
+
+.capture-quality-warning strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.capture-quality-warning ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.farmer-offline-note {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.report-sync-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.report-sync-badge--pending {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.report-sync-badge--failed {
+  background: #fee2e2;
+  color: #991b1b;
 }

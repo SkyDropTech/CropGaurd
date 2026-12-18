@@ -1,0 +1,72 @@
+[
+  {
+    "server_report_id": "SRV-EC515C3CB9",
+    "client_report_id": "CG-LIVE-1",
+    "idempotency_key": "idem-live-1",
+    "farmer_id": "demo-farmer",
+    "created_at": "2026-12-18T14:00:00Z",
+    "synced_at": "2026-12-18T14:24:46.646468+00:00",
+    "image_object_key": "leaf-images/demo-farmer/3bca02739ad0426893af53fde87a5798.jpg",
+    "image_size_bytes": 12164,
+    "mobile_prediction": {
+      "class_id": "Tomato_Early_blight",
+      "crop": "Tomato",
+      "disease": "Early Blight",
+      "confidence": 92.0,
+      "is_uncertain": false,
+      "model_version": "mobilenet_v3_small"
+    },
+    "cloud_prediction": {
+      "class_id": "Tomato_Early_blight",
+      "crop": "Tomato",
+      "disease": "Early Blight",
+      "confidence": 98.78,
+      "top1_prob": 0.9878,
+      "margin": 0.9815,
+      "is_uncertain": false,
+      "model_version": "mobilenet_v3_large",
+      "trained_checkpoint": true
+    },
+    "hybrid_comparison": {
+      "agreement_status": "agreed",
+      "disagreement_flagged": false,
+      "review_status": "synced",
+      "reason": "Mobile and cloud models independently agreed on 'Tomato_Early_blight'."
+    }
+  },
+  {
+    "server_report_id": "SRV-B9AF73EDF7",
+    "client_report_id": "CG-357595",
+    "idempotency_key": "4a32096a-6ac7-41c7-ad3d-2b80a471b86c",
+    "farmer_id": "farmer-device-1",
+    "created_at": "2026-12-18T14:06:05.820Z",
+    "synced_at": "2026-12-18T14:06:06.337495+00:00",
+    "image_object_key": "leaf-images/farmer-device-1/8c6cd78a172b4ebfad115082ffe7bfdb.jpg",
+    "image_size_bytes": 54117,
+    "mobile_prediction": {
+      "class_id": "Grape_Black_rot",
+      "crop": "Grape",
+      "disease": "Black Rot",
+      "confidence": 71.0,
+      "is_uncertain": false,
+      "model_version": "mobilenet_v3_small"
+    },
+    "cloud_prediction": {
+      "class_id": "unknown",
+      "crop": "Uncertain",
+      "disease": "Uncertain / Unknown",
+      "confidence": 51.5,
+      "top1_prob": 0.515,
+      "margin": 0.1019,
+      "is_uncertain": true,
+      "model_version": "mobilenet_v3_large",
+      "trained_checkpoint": true
+    },
+    "hybrid_comparison": {
+      "agreement_status": "cloud_uncertain",
+      "disagreement_flagged": true,
+      "review_status": "pending_review",
+      "reason": "Cloud model was uncertain; flagged for investigation."
+    }
+  }
+]

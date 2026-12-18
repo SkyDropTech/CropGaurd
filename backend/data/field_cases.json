@@ -1,0 +1,20 @@
+[
+  {
+    "case_id": "CASE-BA63DF17",
+    "report_id": null,
+    "submitted_by": "farmer-device-1",
+    "crop_id": "Grape",
+    "district": null,
+    "notes": "Triggered from CropGuard Assistant",
+    "anomaly_reason": "uncertain_or_unknown_disease",
+    "verification_status": "pending_expert_review",
+    "eligible_for_training": false,
+    "advisory_approved": false,
+    "verified_crop": null,
+    "verified_disease": null,
+    "verified_by": null,
+    "verified_at": null,
+    "reviewer_notes": null,
+    "created_at": "2026-12-18T14:06:26.400775+00:00"
+  }
+]
