@@ -40,6 +40,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge, Card, PageHeader } from '../../../components/ui/index.jsx'
 import { getCanonicalDiseaseLabel } from '../../../ml/plantVillageClasses.ts'
+import { findDistrictForCoordinates } from '../geoUtils.ts'
 import leafPhoto from '../../../assets/sample-tomato-leaf.png'
 
 const CHART_PALETTE = ['#16a34a', '#f5c542', '#3b9df5', '#8b5cf6', '#f97316', '#94a3b8']
@@ -108,26 +109,69 @@ function DistrictIntensityMap({ reportList = [] }) {
     [reportList],
   )
 
+  const districtCounts = useMemo(() => {
+    const map = new Map()
+    if (!districtData) return map
+    for (const r of gpsReports) {
+      const dist = findDistrictForCoordinates(r.latitude, r.longitude, districtData)
+      if (!dist) continue
+      const row = resolveSyncedReportRow(r)
+      const isHealthy = String(row.disease).toLowerCase().includes('healthy')
+      const entry = map.get(dist) || { total: 0, diseased: 0, flagged: 0, healthy: 0 }
+      entry.total += 1
+      if (row.flagged) entry.flagged += 1
+      else if (isHealthy) entry.healthy += 1
+      else entry.diseased += 1
+      map.set(dist, entry)
+    }
+    return map
+  }, [districtData, gpsReports])
+
   const styleDistrict = useCallback(
     (feature) => {
       const name = feature.properties.district
       const selected = name === selectedDistrict
+      const counts = districtCounts.get(name)
+      let fillColor = '#dcfce7'
+      let fillOpacity = 0.55
+      if (counts) {
+        if (counts.diseased > 0) {
+          fillColor = '#fca5a5'
+          fillOpacity = 0.78
+        } else if (counts.flagged > 0) {
+          fillColor = '#fcd34d'
+          fillOpacity = 0.75
+        } else if (counts.healthy > 0) {
+          fillColor = '#86efac'
+          fillOpacity = 0.72
+        }
+      }
+      if (selected) {
+        fillOpacity = 0.9
+      }
       return {
         color: selected ? '#064e3b' : '#ffffff',
-        fillColor: selected ? '#86efac' : '#dcfce7',
-        fillOpacity: selected ? 0.85 : 0.6,
+        fillColor,
+        fillOpacity,
         opacity: 1,
         weight: selected ? 2.5 : 1,
       }
     },
-    [selectedDistrict],
+    [districtCounts, selectedDistrict],
   )
 
-  const handleEachDistrict = useCallback((feature, layer) => {
-    const name = feature.properties.district
-    layer.bindTooltip(`${name}`, { sticky: true })
-    layer.on('click', () => setSelectedDistrict(name))
-  }, [])
+  const handleEachDistrict = useCallback(
+    (feature, layer) => {
+      const name = feature.properties.district
+      const counts = districtCounts.get(name)
+      const summary = counts
+        ? `${name}: ${counts.total} report(s) (${counts.diseased} diseased, ${counts.flagged} flagged, ${counts.healthy} healthy)`
+        : `${name}: 0 reports`
+      layer.bindTooltip(summary, { sticky: true })
+      layer.on('click', () => setSelectedDistrict(name))
+    },
+    [districtCounts],
+  )
 
   if (loadError) return <div className="officer-map-message officer-map-message--error" role="alert">{loadError}</div>
   if (!districtData) return <div className="officer-map-message" role="status">Loading 2011 district boundaries…</div>
@@ -145,7 +189,7 @@ function DistrictIntensityMap({ reportList = [] }) {
           className="officer-leaflet-map"
         >
           <GeoJSON
-            key={selectedDistrict}
+            key={`${selectedDistrict}-${gpsReports.length}`}
             ref={layerRef}
             data={districtData}
             style={styleDistrict}

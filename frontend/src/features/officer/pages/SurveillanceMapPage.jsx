@@ -19,6 +19,7 @@ import {
 } from 'react-leaflet'
 import { Badge, Card, PageHeader } from '../../../components/ui/index.jsx'
 import { getCanonicalDiseaseLabel } from '../../../ml/plantVillageClasses.ts'
+import { findDistrictForCoordinates } from '../geoUtils.ts'
 
 const API_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
@@ -252,6 +253,22 @@ export default function SurveillanceMapPage({ initialItems = undefined } = {}) {
     [filteredItems],
   )
 
+  const districtCounts = useMemo(() => {
+    const map = new Map()
+    if (!districtData) return map
+    for (const item of gpsItems) {
+      const dist = findDistrictForCoordinates(item.lat, item.lng, districtData)
+      if (!dist) continue
+      const entry = map.get(dist) || { total: 0, diseased: 0, flagged: 0, healthy: 0 }
+      entry.total += 1
+      if (item.category === 'diseased') entry.diseased += 1
+      else if (item.category === 'flagged') entry.flagged += 1
+      else entry.healthy += 1
+      map.set(dist, entry)
+    }
+    return map
+  }, [districtData, gpsItems])
+
   const selectedItem = useMemo(
     () => filteredItems.find((i) => i.uid === selectedUid) || null,
     [filteredItems, selectedUid],
@@ -377,16 +394,40 @@ export default function SurveillanceMapPage({ initialItems = undefined } = {}) {
             >
               {districtData && (
                 <GeoJSON
+                  key={`surv-geo-${gpsItems.length}`}
                   ref={layerRef}
                   data={districtData}
-                  style={{
-                    color: '#166534',
-                    fillColor: '#dcfce7',
-                    fillOpacity: 0.45,
-                    weight: 1,
+                  style={(feature) => {
+                    const name = feature?.properties?.district
+                    const counts = districtCounts.get(name)
+                    let fillColor = '#dcfce7'
+                    let fillOpacity = 0.45
+                    if (counts) {
+                      if (counts.diseased > 0) {
+                        fillColor = '#fca5a5'
+                        fillOpacity = 0.72
+                      } else if (counts.flagged > 0) {
+                        fillColor = '#fcd34d'
+                        fillOpacity = 0.7
+                      } else if (counts.healthy > 0) {
+                        fillColor = '#86efac'
+                        fillOpacity = 0.68
+                      }
+                    }
+                    return {
+                      color: '#166534',
+                      fillColor,
+                      fillOpacity,
+                      weight: 1,
+                    }
                   }}
                   onEachFeature={(feature, layer) => {
-                    layer.bindTooltip(feature.properties.district, { sticky: true })
+                    const name = feature.properties.district
+                    const counts = districtCounts.get(name)
+                    const label = counts
+                      ? `${name}: ${counts.total} detection(s) (${counts.diseased} diseased, ${counts.flagged} flagged, ${counts.healthy} healthy)`
+                      : `${name}: 0 detections`
+                    layer.bindTooltip(label, { sticky: true })
                   }}
                 />
               )}
