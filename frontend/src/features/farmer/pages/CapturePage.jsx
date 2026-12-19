@@ -19,6 +19,29 @@ export default function CapturePage() {
   function handlePhoto(selectedPhoto) {
     setPhoto(selectedPhoto)
     setImageError('')
+    if (
+      selectedPhoto &&
+      typeof navigator !== 'undefined' &&
+      navigator.geolocation
+    ) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const coords = {
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lng: Number(pos.coords.longitude.toFixed(6)),
+          }
+          setPhoto((prev) =>
+            prev && prev.src === selectedPhoto.src
+              ? { ...prev, coordinates: coords }
+              : prev,
+          )
+        },
+        () => {
+          // Respect permission denial; never invent coordinates.
+        },
+        { enableHighAccuracy: true, timeout: 6000 },
+      )
+    }
   }
 
   function startAnalysis() {
@@ -59,7 +82,12 @@ export default function CapturePage() {
             {photo && (
               <div className="capture-preview__selected">
                 <Check aria-hidden="true" size={15} />
-                {t('selectedPhoto')}
+                <span>{t('selectedPhoto')}</span>
+                {photo.coordinates && (
+                  <span style={{ marginLeft: 8, fontSize: 11, opacity: 0.9 }}>
+                    · GPS {photo.coordinates.lat}, {photo.coordinates.lng}
+                  </span>
+                )}
               </div>
             )}
           </section>

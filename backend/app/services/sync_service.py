@@ -39,6 +39,8 @@ class SyncService:
         created_at: str,
         mobile_prediction: MobilePredictionPayload,
         image: UploadFile,
+        latitude: float | None = None,
+        longitude: float | None = None,
     ) -> SyncReportResponse:
         existing = self.repository.get_by_idempotency_key(idempotency_key)
         if existing is not None:
@@ -58,6 +60,8 @@ class SyncService:
             synced_at=datetime.now(timezone.utc).isoformat(),
             image_object_key=object_key,
             image_size_bytes=len(image_bytes),
+            latitude=latitude,
+            longitude=longitude,
             mobile_prediction=mobile_prediction,
             cloud_prediction=cloud_prediction,
             hybrid_comparison=comparison,

@@ -30,6 +30,8 @@ async def sync_report(
     created_at: Annotated[str, Form(min_length=4, max_length=64)],
     mobile_prediction_json: Annotated[str, Form()],
     image: Annotated[UploadFile, File()],
+    latitude: Annotated[float | None, Form(ge=-90.0, le=90.0)] = None,
+    longitude: Annotated[float | None, Form(ge=-180.0, le=180.0)] = None,
 ) -> SyncReportResponse:
     try:
         mobile_prediction = MobilePredictionPayload.model_validate_json(mobile_prediction_json)
@@ -46,6 +48,8 @@ async def sync_report(
         created_at=created_at,
         mobile_prediction=mobile_prediction,
         image=image,
+        latitude=latitude,
+        longitude=longitude,
     )
 
 

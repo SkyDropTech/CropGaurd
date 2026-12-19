@@ -23,6 +23,7 @@ export interface CreateReportInput {
   imageWidth?: number
   imageHeight?: number
   qualityWarnings?: string[]
+  coordinates?: { lat: number; lng: number } | null
   status?: ReviewStatus
 }
 
@@ -140,6 +141,7 @@ export async function saveReportOffline(
     imageId,
     imageDataUrl: blob ? undefined : input.imageDataUrl,
     qualityWarnings: input.qualityWarnings ?? [],
+    coordinates: input.coordinates ?? null,
   }
   await tx.objectStore('reports').put(reportRecord)
 

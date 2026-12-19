@@ -28,6 +28,7 @@ export interface StoredReportRecord {
   /** Legacy fallback for migrated localStorage demo/sample reports */
   imageDataUrl?: string
   qualityWarnings?: string[]
+  coordinates?: { lat: number; lng: number } | null
   serverConfirmedAt?: string
   serverReportId?: string
   cloudPrediction?: {

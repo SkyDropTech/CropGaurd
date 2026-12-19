@@ -473,10 +473,14 @@ export default function AssistantPanel({
   const [originalImageId, setOriginalImageId] = useState(null)
 
   // Auto-captured GPS coordinates (never invented if unavailable/denied)
-  const [coordinates, setCoordinates] = useState(null)
+  const [coordinates, setCoordinates] = useState(() =>
+    photo?.coordinates
+      ? { lat: photo.coordinates.lat, lng: photo.coordinates.lng, consented: true }
+      : null,
+  )
 
   useEffect(() => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) return
+    if (coordinates || typeof navigator === 'undefined' || !navigator.geolocation) return
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setCoordinates({
@@ -488,7 +492,7 @@ export default function AssistantPanel({
       () => {},
       { enableHighAccuracy: false, timeout: 6000 },
     )
-  }, [])
+  }, [coordinates])
 
   const aiAnalysisPayload = useMemo(
     () => ({

@@ -187,6 +187,7 @@ export function FarmerProvider({ children }) {
             width: photo.width,
             height: photo.height,
             qualityWarnings: photo.qualityWarnings ?? [],
+            coordinates: photo.coordinates ?? null,
           }),
         )
       } else {
@@ -242,6 +243,7 @@ export function FarmerProvider({ children }) {
           imageWidth: photo?.width ?? 0,
           imageHeight: photo?.height ?? 0,
           qualityWarnings: photo?.qualityWarnings ?? [],
+          coordinates: photo?.coordinates ?? null,
           status: diagnosis.isUncertain ? 'pending_review' : 'submitted',
         },
         sampleLeaf,

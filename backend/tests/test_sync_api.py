@@ -120,12 +120,16 @@ def test_idempotent_sync_and_upload_validation(tmp_path: Path) -> None:
             "idempotency_key": "idem-key-1",
             "created_at": "2026-12-18T05:00:00Z",
             "mobile_prediction_json": mobile_payload,
+            "latitude": "18.5204",
+            "longitude": "73.8567",
         },
         files={"image": ("leaf.jpg", img_bytes, "image/jpeg")},
     )
     assert first.status_code == 200
     body1 = first.json()
     assert body1["duplicate"] is False
+    assert body1["report"]["latitude"] == 18.5204
+    assert body1["report"]["longitude"] == 73.8567
     assert body1["report"]["hybrid_comparison"]["agreement_status"] == "agreed"
 
     # Re-sending same idempotency_key returns duplicate=True and same server_report_id

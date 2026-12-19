@@ -136,6 +136,14 @@ export async function syncPendingReports(options?: {
           ? imageRecord.blob
           : new Blob([], { type: imageRecord.mimeType || 'image/jpeg' })
       formData.append('image', imageBlob, `${report.id}.jpg`)
+      if (
+        report.coordinates &&
+        typeof report.coordinates.lat === 'number' &&
+        typeof report.coordinates.lng === 'number'
+      ) {
+        formData.append('latitude', String(report.coordinates.lat))
+        formData.append('longitude', String(report.coordinates.lng))
+      }
 
       const response = await fetcher(`${apiBase}/reports/sync`, {
         method: 'POST',

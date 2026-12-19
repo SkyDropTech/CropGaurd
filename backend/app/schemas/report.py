@@ -60,6 +60,8 @@ class SyncedReportRecord(BaseModel):
     synced_at: str
     image_object_key: str
     image_size_bytes: int
+    latitude: float | None = Field(default=None, ge=-90.0, le=90.0)
+    longitude: float | None = Field(default=None, ge=-180.0, le=180.0)
     mobile_prediction: MobilePredictionPayload
     cloud_prediction: CloudPrediction
     hybrid_comparison: HybridComparison

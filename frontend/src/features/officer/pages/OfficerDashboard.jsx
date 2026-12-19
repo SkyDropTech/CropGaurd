@@ -31,8 +31,10 @@ import {
   YAxis,
 } from 'recharts'
 import {
+  CircleMarker,
   GeoJSON,
   MapContainer,
+  Popup,
   ScaleControl,
   ZoomControl,
   useMap,
@@ -133,7 +135,7 @@ function MapBounds({ layerRef, selectedDistrict }) {
   return null
 }
 
-function DistrictIntensityMap() {
+function DistrictIntensityMap({ reportList = [] }) {
   const [selectedDistrict, setSelectedDistrict] = useState('')
   const [districtData, setDistrictData] = useState(null)
   const [loadError, setLoadError] = useState('')
@@ -210,6 +212,36 @@ function DistrictIntensityMap() {
             style={styleDistrict}
             onEachFeature={handleEachDistrict}
           />
+          {reportList
+            .filter(
+              (r) =>
+                typeof r.latitude === 'number' &&
+                typeof r.longitude === 'number',
+            )
+            .map((r) => {
+              const row = resolveSyncedReportRow(r)
+              return (
+                <CircleMarker
+                  key={row.id}
+                  center={[r.latitude, r.longitude]}
+                  radius={7}
+                  pathOptions={{
+                    color: '#991b1b',
+                    fillColor: '#ef4444',
+                    fillOpacity: 0.85,
+                    weight: 2,
+                  }}
+                >
+                  <Popup>
+                    <strong>{row.crop} — {row.disease}</strong>
+                    <br />
+                    Confidence: {row.confidence}%
+                    <br />
+                    GPS: {r.latitude.toFixed(4)}, {r.longitude.toFixed(4)}
+                  </Popup>
+                </CircleMarker>
+              )
+            })}
           <MapBounds layerRef={layerRef} selectedDistrict={selectedDistrict} />
           <ZoomControl position="bottomleft" />
           <ScaleControl position="bottomleft" imperial={false} />
@@ -367,10 +399,15 @@ function resolveSyncedReportRow(report) {
   if (report.server_report_id) {
     const classId = report.mobile_prediction?.class_id
     const canonicalDisease = getCanonicalDiseaseLabel(classId)
+    const hasCoords =
+      typeof report.latitude === 'number' &&
+      typeof report.longitude === 'number'
     return {
       id: report.client_report_id || report.server_report_id,
-      village: report.farmer_id || 'Field',
-      taluka: '—',
+      village: hasCoords
+        ? `${report.latitude.toFixed(4)}, ${report.longitude.toFixed(4)}`
+        : (report.farmer_id || 'Field'),
+      taluka: hasCoords ? 'GPS Verified' : '—',
       district: 'Maharashtra',
       crop: report.mobile_prediction?.crop || 'Unknown',
       disease: canonicalDisease ?? report.mobile_prediction?.disease ?? 'Unknown',
@@ -523,7 +560,7 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
             </div>
             <Link className="officer-text-link" to="/officer/surveillance-map">Open map <ArrowRight size={15} /></Link>
           </div>
-          <DistrictIntensityMap />
+          <DistrictIntensityMap reportList={activeReportList} />
         </Card>
 
         <div className="officer-insights-grid">
