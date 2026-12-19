@@ -47,7 +47,13 @@ class MongoReportRepository:
     def list_all(self, farmer_id: str | None = None) -> list[SyncedReportRecord]:
         query = {"farmer_id": farmer_id} if farmer_id is not None else {}
         cursor = self.collection.find(query, {"_id": 0}).sort("synced_at", -1)
-        return [SyncedReportRecord.model_validate(doc) for doc in cursor]
+        records: list[SyncedReportRecord] = []
+        for doc in cursor:
+            try:
+                records.append(SyncedReportRecord.model_validate(doc))
+            except Exception:
+                continue
+        return records
 
 
 class MongoFieldCaseRepository:

@@ -5,7 +5,12 @@ import threading
 from pathlib import Path
 from typing import Protocol
 
+from pydantic import ValidationError
+
+from app.core.logging import get_logger
 from app.schemas.report import SyncedReportRecord
+
+logger = get_logger("cropguard.report_repository")
 
 
 class ReportRepository(Protocol):
@@ -57,7 +62,16 @@ class LocalJsonReportRepository:
 
     def list_all(self, farmer_id: str | None = None) -> list[SyncedReportRecord]:
         with self._lock:
-            records = [SyncedReportRecord.model_validate(item) for item in self._read_all()]
+            records: list[SyncedReportRecord] = []
+            for item in self._read_all():
+                try:
+                    records.append(SyncedReportRecord.model_validate(item))
+                except ValidationError as exc:
+                    logger.warning(
+                        "Skipping legacy or invalid report record '%s': %s",
+                        item.get("server_report_id", "unknown"),
+                        exc.errors()[0].get("msg") if exc.errors() else exc,
+                    )
         if farmer_id is not None:
             return [rec for rec in records if rec.farmer_id == farmer_id]
         return records
