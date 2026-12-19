@@ -32,7 +32,7 @@ describe('M2 ONNX preprocessing & open-set uncertainty rejection', () => {
     expect(probs[0]).toBeGreaterThan(probs[2])
   })
 
-  it('accepts a clear, high-confidence 8-crop prediction', () => {
+  it('accepts a clear, high-confidence 8-crop prediction (>= 93%)', () => {
     const logits = new Array(44).fill(-4)
     logits[35] = 6 // Tomato_Early_blight
 
@@ -41,7 +41,17 @@ describe('M2 ONNX preprocessing & open-set uncertainty rejection', () => {
     expect(result.classId).toBe('Tomato_Early_blight')
     expect(result.cropEn).toBe('Tomato')
     expect(result.diseaseEn).toBe('Early Blight')
-    expect(result.confidence).toBeGreaterThanOrEqual(90)
+    expect(result.confidence).toBeGreaterThanOrEqual(93)
+  })
+
+  it('triggers uncertainty investigation when confidence is below 93%', () => {
+    const logits = new Array(44).fill(-2)
+    logits[35] = 3.2 // ~80% confidence, below 93% threshold
+
+    const result = evaluatePrediction(logits)
+    expect(result.isUncertain).toBe(true)
+    expect(result.classId).toBe('unknown')
+    expect(result.uncertaintyReasons).toContain('low-confidence')
   })
 
   it('rejects ambiguous / low-confidence predictions as uncertain', () => {

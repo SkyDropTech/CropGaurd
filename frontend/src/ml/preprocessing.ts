@@ -10,8 +10,20 @@ export interface UncertaintyThresholds {
   maxEntropy: number
 }
 
+export function getConfiguredMinConfidence(): number {
+  const raw =
+    typeof import.meta !== 'undefined' && import.meta.env?.VITE_UNCERTAINTY_MIN_CONFIDENCE
+  if (typeof raw === 'string' && raw.trim()) {
+    const parsed = Number(raw)
+    if (Number.isFinite(parsed) && parsed > 0 && parsed <= 1) {
+      return parsed
+    }
+  }
+  return 0.93
+}
+
 export const DEFAULT_UNCERTAINTY_THRESHOLDS: UncertaintyThresholds = {
-  minConfidence: 0.6,
+  minConfidence: getConfiguredMinConfidence(),
   minMargin: 0.15,
   maxEntropy: 0.7,
 }

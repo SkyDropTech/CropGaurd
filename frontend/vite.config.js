@@ -32,6 +32,7 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         skipWaiting: true,
+        navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,geojson,onnx,wasm,json}'],
         maximumFileSizeToCacheInBytes: 35 * 1024 * 1024,
       },

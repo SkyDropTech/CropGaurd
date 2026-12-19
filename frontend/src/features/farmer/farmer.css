@@ -1737,3 +1737,355 @@
   background: #fee2e2;
   color: #991b1b;
 }
+
+
+/* ==========================================================================
+   CropGuard Saathi — Voice-First Anomaly Investigation UI
+   ========================================================================== */
+
+.saathi-shell {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid #cce7d2;
+  background: linear-gradient(180deg, #ffffff 0%, #f5fbf6 100%);
+  box-shadow: 0 10px 28px rgb(6 78 59 / 8%);
+}
+
+.saathi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.saathi-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.saathi-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #166534, #15803d);
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.saathi-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #064e3b;
+}
+
+.saathi-subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.saathi-state-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.saathi-state-pill--listening {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.saathi-state-pill--speaking {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.saathi-state-pill--processing {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.saathi-lang-grid {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.saathi-lang-card {
+  display: grid;
+  gap: 4px;
+  padding: 18px 14px;
+  border-radius: 18px;
+  border: 2px solid #d1e7d6;
+  background: #ffffff;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.saathi-lang-card:hover,
+.saathi-lang-card:focus-visible {
+  border-color: #15803d;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgb(21 128 61 / 12%);
+}
+
+.saathi-lang-card strong {
+  font-size: 20px;
+  color: #064e3b;
+}
+
+.saathi-lang-card span {
+  font-size: 12px;
+  color: #475569;
+}
+
+.saathi-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #166534;
+}
+
+.saathi-progress__bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.saathi-progress__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #16a34a, #15803d);
+  transition: width 0.25s ease;
+}
+
+.saathi-question-card {
+  margin-top: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 1px solid #d8eadc;
+  box-shadow: 0 4px 14px rgb(15 23 42 / 4%);
+}
+
+.saathi-question-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0f172a;
+}
+
+.saathi-audio-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.saathi-audio-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.saathi-audio-btn--primary {
+  border-color: #86efac;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.saathi-voice-stage {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.saathi-mic-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.saathi-mic-btn {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 78px;
+  height: 78px;
+  place-items: center;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, #16a34a, #166534);
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgb(22 163 74 / 32%);
+  transition: transform 0.15s ease;
+}
+
+.saathi-mic-btn:active {
+  transform: scale(0.96);
+}
+
+.saathi-mic-btn--listening {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  box-shadow: 0 10px 24px rgb(220 38 38 / 35%);
+}
+
+.saathi-mic-pulse {
+  position: absolute;
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  background: rgb(220 38 38 / 22%);
+  animation: saathi-pulse 1.3s ease-out infinite;
+}
+
+@keyframes saathi-pulse {
+  0% { transform: scale(0.85); opacity: 0.9; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+.saathi-waveform {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+}
+
+.saathi-waveform span {
+  display: block;
+  width: 4px;
+  height: 10px;
+  border-radius: 999px;
+  background: #dc2626;
+  animation: saathi-wave 0.7s ease-in-out infinite alternate;
+}
+
+.saathi-waveform span:nth-child(2) { animation-delay: 0.15s; }
+.saathi-waveform span:nth-child(3) { animation-delay: 0.3s; }
+.saathi-waveform span:nth-child(4) { animation-delay: 0.45s; }
+.saathi-waveform span:nth-child(5) { animation-delay: 0.2s; }
+
+@keyframes saathi-wave {
+  from { height: 6px; }
+  to { height: 22px; }
+}
+
+.saathi-confirm-box {
+  width: 100%;
+  padding: 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #86efac;
+  display: grid;
+  gap: 8px;
+}
+
+.saathi-visual-grid {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+}
+
+.saathi-visual-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid #d1e7d6;
+  background: #ffffff;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.saathi-visual-card:hover,
+.saathi-visual-card:focus-visible {
+  border-color: #15803d;
+  background: #f0fdf4;
+}
+
+.saathi-visual-icon {
+  font-size: 20px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.saathi-photo-grid {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+
+.saathi-photo-thumb {
+  position: relative;
+  border-radius: 12px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  padding: 6px;
+  display: grid;
+  gap: 4px;
+}
+
+.saathi-photo-thumb img {
+  width: 100%;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.saathi-photo-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 0;
+  background: rgb(15 23 42 / 78%);
+  color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
