@@ -6,6 +6,8 @@ import OfficerDashboard from './OfficerDashboard.jsx'
 
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CircleMarker: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Popup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   GeoJSON: () => null,
   ScaleControl: () => null,
   ZoomControl: () => null,
@@ -62,8 +64,22 @@ describe('OfficerDashboard synced report labels', () => {
     )
 
     expect(screen.getByText('CG-900001')).toBeInTheDocument()
-    expect(screen.getByText('Potato')).toBeInTheDocument()
-    expect(screen.getByText('Late Blight')).toBeInTheDocument()
+    expect(screen.getAllByText('Potato').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Late Blight').length).toBeGreaterThanOrEqual(1)
     expect(screen.queryByText('ignored-label')).not.toBeInTheDocument()
+  })
+
+  it('starts at zero with no fake reports when syncedReports is empty', () => {
+    const Dashboard = OfficerDashboard as ComponentType<{ syncedReports?: Array<Record<string, unknown>> }>
+    render(
+      <MemoryRouter>
+        <Dashboard syncedReports={[]} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText(/No crop reports uploaded yet/i)).toBeInTheDocument()
+    expect(screen.getByText(/0 diseases detected yet/i)).toBeInTheDocument()
+    expect(screen.getByText(/0 active alerts or flagged anomalies/i)).toBeInTheDocument()
+    expect(screen.queryByText('12,842')).not.toBeInTheDocument()
   })
 })

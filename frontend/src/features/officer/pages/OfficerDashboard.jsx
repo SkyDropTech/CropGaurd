@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -7,9 +7,7 @@ import {
   Bug,
   Camera,
   CheckCircle2,
-  CircleHelp,
   FileText,
-  House,
   Layers,
   Leaf,
   MapPin,
@@ -44,75 +42,7 @@ import { Badge, Card, PageHeader } from '../../../components/ui/index.jsx'
 import { getCanonicalDiseaseLabel } from '../../../ml/plantVillageClasses.ts'
 import leafPhoto from '../../../assets/sample-tomato-leaf.png'
 
-const trendData = [
-  { day: '10 Dec', reports: 482 },
-  { day: '11 Dec', reports: 690 },
-  { day: '12 Dec', reports: 824 },
-  { day: '13 Dec', reports: 1190 },
-  { day: '14 Dec', reports: 1562 },
-  { day: '15 Dec', reports: 1854 },
-  { day: '16 Dec', reports: 2180 },
-]
-
-const cropData = [
-  { name: 'Soybean', value: 28, color: '#16a34a' },
-  { name: 'Tomato', value: 18, color: '#f5c542' },
-  { name: 'Cotton', value: 16, color: '#3b9df5' },
-  { name: 'Onion', value: 12, color: '#8b5cf6' },
-  { name: 'Chilli', value: 8, color: '#a3d977' },
-  { name: 'Others', value: 18, color: '#b8c2c9' },
-]
-
-const topDiseases = [
-  { name: 'Early Blight', reports: '3,210', percent: 25, color: '#ef4444' },
-  { name: 'Leaf Spot', reports: '2,441', percent: 19, color: '#f97316' },
-  { name: 'Powdery Mildew', reports: '1,892', percent: 14.7, color: '#facc15' },
-  { name: 'Rust', reports: '1,256', percent: 9.8, color: '#84cc16' },
-  { name: 'Others', reports: '4,043', percent: 31.5, color: '#94a3b8' },
-]
-
-const outbreaks = [
-  { area: 'Pune – Baramati', disease: 'Early Blight in Tomato', risk: 'Critical', increase: '+185%', tone: 'danger' },
-  { area: 'Solapur – Madha', disease: 'Leaf Spot in Soybean', risk: 'High', increase: '+96%', tone: 'warning' },
-  { area: 'Nashik – Niphad', disease: 'Downy Mildew in Onion', risk: 'High', increase: '+82%', tone: 'warning' },
-]
-
-const reports = [
-  { id: 'CG-48291', village: 'Khandala', taluka: 'Bhor', district: 'Pune', crop: 'Tomato', disease: 'Early Blight', confidence: 94, date: '16 Dec, 10:24' },
-  { id: 'CG-48290', village: 'Nirawade', taluka: 'Baramati', district: 'Pune', crop: 'Soybean', disease: 'Leaf Spot', confidence: 88, date: '16 Dec, 09:47' },
-  { id: 'CG-48289', village: 'Wadgaon', taluka: 'Niphad', district: 'Nashik', crop: 'Onion', disease: 'Downy Mildew', confidence: 92, date: '15 Dec, 18:32' },
-]
-
-const hotspotScores = {
-  Ahmadnagar: 68,
-  Aurangabad: 54,
-  Nashik: 73,
-  Pune: 92,
-  Solapur: 66,
-  Thane: 61,
-  Wardha: 58,
-  Yavatmal: 47,
-}
-
-function getIntensity(district) {
-  if (hotspotScores[district]) return hotspotScores[district]
-  const hash = [...district].reduce((value, character) => value + character.charCodeAt(0), 0)
-  return 9 + (hash % 36)
-}
-
-function getIntensityColor(score) {
-  if (score >= 80) return '#dc2626'
-  if (score >= 60) return '#f97316'
-  if (score >= 40) return '#facc15'
-  return '#4caf50'
-}
-
-function getIntensityLabel(score) {
-  if (score >= 80) return 'Critical'
-  if (score >= 60) return 'High'
-  if (score >= 40) return 'Medium'
-  return 'Low'
-}
+const CHART_PALETTE = ['#16a34a', '#f5c542', '#3b9df5', '#8b5cf6', '#f97316', '#94a3b8']
 
 function MapBounds({ layerRef, selectedDistrict }) {
   const map = useMap()
@@ -169,24 +99,33 @@ function DistrictIntensityMap({ reportList = [] }) {
   const selectedFeature = districts.find(
     (feature) => feature.properties.district === selectedDistrict,
   )
-  const selectedScore = selectedDistrict ? getIntensity(selectedDistrict) : null
 
-  const styleDistrict = useCallback((feature) => {
-    const name = feature.properties.district
-    const selected = name === selectedDistrict
-    return {
-      color: selected ? '#064e3b' : '#ffffff',
-      fillColor: getIntensityColor(getIntensity(name)),
-      fillOpacity: selected ? 0.9 : 0.72,
-      opacity: 1,
-      weight: selected ? 2.5 : 1,
-    }
-  }, [selectedDistrict])
+  const gpsReports = useMemo(
+    () =>
+      reportList.filter(
+        (r) => typeof r.latitude === 'number' && typeof r.longitude === 'number',
+      ),
+    [reportList],
+  )
+
+  const styleDistrict = useCallback(
+    (feature) => {
+      const name = feature.properties.district
+      const selected = name === selectedDistrict
+      return {
+        color: selected ? '#064e3b' : '#ffffff',
+        fillColor: selected ? '#86efac' : '#dcfce7',
+        fillOpacity: selected ? 0.85 : 0.6,
+        opacity: 1,
+        weight: selected ? 2.5 : 1,
+      }
+    },
+    [selectedDistrict],
+  )
 
   const handleEachDistrict = useCallback((feature, layer) => {
     const name = feature.properties.district
-    const score = getIntensity(name)
-    layer.bindTooltip(`${name}: demo intensity score ${score}`, { sticky: true })
+    layer.bindTooltip(`${name}`, { sticky: true })
     layer.on('click', () => setSelectedDistrict(name))
   }, [])
 
@@ -212,46 +151,39 @@ function DistrictIntensityMap({ reportList = [] }) {
             style={styleDistrict}
             onEachFeature={handleEachDistrict}
           />
-          {reportList
-            .filter(
-              (r) =>
-                typeof r.latitude === 'number' &&
-                typeof r.longitude === 'number',
+          {gpsReports.map((r) => {
+            const row = resolveSyncedReportRow(r)
+            const isHealthy = String(row.disease).toLowerCase().includes('healthy')
+            return (
+              <CircleMarker
+                key={row.id}
+                center={[r.latitude, r.longitude]}
+                radius={8}
+                pathOptions={{
+                  color: isHealthy ? '#166534' : '#991b1b',
+                  fillColor: isHealthy ? '#22c55e' : '#ef4444',
+                  fillOpacity: 0.9,
+                  weight: 2,
+                }}
+              >
+                <Popup>
+                  <strong>{row.crop} — {row.disease}</strong>
+                  <br />
+                  Confidence: {row.confidence}%
+                  <br />
+                  GPS: {r.latitude.toFixed(4)}, {r.longitude.toFixed(4)}
+                </Popup>
+              </CircleMarker>
             )
-            .map((r) => {
-              const row = resolveSyncedReportRow(r)
-              return (
-                <CircleMarker
-                  key={row.id}
-                  center={[r.latitude, r.longitude]}
-                  radius={7}
-                  pathOptions={{
-                    color: '#991b1b',
-                    fillColor: '#ef4444',
-                    fillOpacity: 0.85,
-                    weight: 2,
-                  }}
-                >
-                  <Popup>
-                    <strong>{row.crop} — {row.disease}</strong>
-                    <br />
-                    Confidence: {row.confidence}%
-                    <br />
-                    GPS: {r.latitude.toFixed(4)}, {r.longitude.toFixed(4)}
-                  </Popup>
-                </CircleMarker>
-              )
-            })}
+          })}
           <MapBounds layerRef={layerRef} selectedDistrict={selectedDistrict} />
           <ZoomControl position="bottomleft" />
           <ScaleControl position="bottomleft" imperial={false} />
         </MapContainer>
-        <div className="officer-map-legend" aria-label="Disease intensity legend">
-          <strong>DEMO INTENSITY</strong>
-          <span><i className="intensity-dot intensity-dot--critical" />Critical ≥80</span>
-          <span><i className="intensity-dot intensity-dot--high" />High 60–79</span>
-          <span><i className="intensity-dot intensity-dot--medium" />Medium 40–59</span>
-          <span><i className="intensity-dot intensity-dot--low" />Low &lt;40</span>
+        <div className="officer-map-legend" aria-label="Map marker legend">
+          <strong>LIVE DETECTIONS ({gpsReports.length})</strong>
+          <span><i className="intensity-dot intensity-dot--critical" />Diseased crop pin</span>
+          <span><i className="intensity-dot intensity-dot--low" />Healthy crop pin</span>
         </div>
       </div>
       <div className="officer-map-footer">
@@ -259,10 +191,14 @@ function DistrictIntensityMap({ reportList = [] }) {
           {selectedFeature ? (
             <>
               <span className="officer-map-selection-icon"><MapPin size={16} /></span>
-              <span><strong>{selectedDistrict}</strong><small>Demo intensity score {selectedScore} · {getIntensityLabel(selectedScore)} risk</small></span>
+              <span><strong>{selectedDistrict}</strong><small>{gpsReports.length} live GPS pins plotted on map</small></span>
             </>
           ) : (
-            <span className="officer-map-hint">Select a district on the map or from the list.</span>
+            <span className="officer-map-hint">
+              {gpsReports.length > 0
+                ? `${gpsReports.length} live crop detection pin(s) plotted on Maharashtra map.`
+                : '0 detections plotted yet. Upload a crop image with location to pin it here.'}
+            </span>
           )}
         </div>
         <label className="officer-map-select">
@@ -278,7 +214,7 @@ function DistrictIntensityMap({ reportList = [] }) {
         </label>
       </div>
       <p className="officer-map-source">
-        2011 district boundaries (35 districts) · Intensity is illustrative demo data. Boundary source:{' '}
+        2011 district boundaries (35 districts). Boundary source:{' '}
         <a href="https://github.com/datameet/maps/tree/master/Districts/Census_2011" target="_blank" rel="noreferrer">
           DataMeet / Census of India
         </a>{' '}
@@ -301,19 +237,32 @@ function MetricCard({ icon: Icon, label, value, note, tone, to }) {
   )
 }
 
-function TrendCard() {
+function TrendCard({ rows }) {
+  const trendData = useMemo(() => {
+    if (rows.length === 0) return [{ day: 'Today', reports: 0 }]
+    const byDay = new Map()
+    for (const r of rows) {
+      const d = new Date(r.date)
+      const label = Number.isNaN(d.getTime())
+        ? String(r.date).slice(0, 10)
+        : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+      byDay.set(label, (byDay.get(label) || 0) + 1)
+    }
+    return Array.from(byDay.entries()).map(([day, reports]) => ({ day, reports }))
+  }, [rows])
+
   return (
     <Card className="officer-widget">
       <div className="officer-widget-header">
-        <div><h2>Report Trend</h2><p>Daily submissions · this week</p></div>
-        <Badge tone="success"><TrendingUp size={13} /> +24%</Badge>
+        <div><h2>Report Trend</h2><p>Live submissions by date</p></div>
+        <Badge tone="success"><TrendingUp size={13} /> {rows.length} total</Badge>
       </div>
       <div className="officer-chart officer-chart--trend">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={trendData} margin={{ top: 12, right: 8, left: -18, bottom: 0 }}>
             <CartesianGrid stroke="#e9efea" vertical={false} />
             <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
-            <YAxis tickLine={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: '#64748b', fontSize: 10 }} />
             <Tooltip
               contentStyle={{ border: '1px solid #e1ebe2', borderRadius: 10, fontSize: 12 }}
               formatter={(value) => [`${value} reports`, 'Submissions']}
@@ -326,71 +275,135 @@ function TrendCard() {
   )
 }
 
-function CropCard() {
+function CropCard({ rows }) {
+  const cropData = useMemo(() => {
+    if (rows.length === 0) return []
+    const counts = new Map()
+    for (const r of rows) {
+      const c = r.crop || 'Unknown'
+      counts.set(c, (counts.get(c) || 0) + 1)
+    }
+    return Array.from(counts.entries()).map(([name, count], idx) => ({
+      name,
+      value: Math.round((count / rows.length) * 100),
+      count,
+      color: CHART_PALETTE[idx % CHART_PALETTE.length],
+    }))
+  }, [rows])
+
   return (
     <Card className="officer-widget">
       <div className="officer-widget-header">
-        <div><h2>Reports by Crop</h2><p>Share of all reports</p></div>
+        <div><h2>Reports by Crop</h2><p>Share of live reports</p></div>
       </div>
       <div className="officer-crop-content">
         <div className="officer-donut">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie data={cropData} dataKey="value" nameKey="name" innerRadius="63%" outerRadius="88%" paddingAngle={2} stroke="none">
-                {cropData.map((crop) => <Cell key={crop.name} fill={crop.color} />)}
-                <Label value="12,842" position="center" className="officer-donut-total" />
+              <Pie
+                data={cropData.length ? cropData : [{ name: 'No reports', value: 100, color: '#e2e8f0' }]}
+                dataKey="value"
+                nameKey="name"
+                innerRadius="63%"
+                outerRadius="88%"
+                paddingAngle={2}
+                stroke="none"
+              >
+                {(cropData.length ? cropData : [{ name: 'No reports', value: 100, color: '#e2e8f0' }]).map((crop) => (
+                  <Cell key={crop.name} fill={crop.color} />
+                ))}
+                <Label value={String(rows.length)} position="center" className="officer-donut-total" />
               </Pie>
               <Tooltip formatter={(value, name) => [`${value}%`, name]} />
             </PieChart>
           </ResponsiveContainer>
         </div>
         <ul className="officer-crop-legend">
-          {cropData.map((crop) => (
-            <li key={crop.name}><i style={{ backgroundColor: crop.color }} /><span>{crop.name}</span><strong>{crop.value}%</strong></li>
-          ))}
+          {cropData.length === 0 ? (
+            <li><i style={{ backgroundColor: '#cbd5e1' }} /><span>No crop reports</span><strong>0%</strong></li>
+          ) : (
+            cropData.map((crop) => (
+              <li key={crop.name}><i style={{ backgroundColor: crop.color }} /><span>{crop.name}</span><strong>{crop.value}%</strong></li>
+            ))
+          )}
         </ul>
       </div>
     </Card>
   )
 }
 
-function DiseasesCard() {
+function DiseasesCard({ rows }) {
+  const topDiseases = useMemo(() => {
+    if (rows.length === 0) return []
+    const counts = new Map()
+    for (const r of rows) {
+      const d = r.disease || 'Unknown'
+      counts.set(d, (counts.get(d) || 0) + 1)
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([name, count], idx) => ({
+        name,
+        reports: String(count),
+        percent: Math.round((count / rows.length) * 100),
+        color: CHART_PALETTE[idx % CHART_PALETTE.length],
+      }))
+  }, [rows])
+
   return (
     <Card className="officer-widget officer-diseases-card">
       <div className="officer-widget-header">
-        <div><h2>Top Diseases</h2><p>This week · by report volume</p></div>
+        <div><h2>Top Diseases</h2><p>By live report volume</p></div>
         <Link className="officer-text-link" to="/officer/analytics" aria-label="View disease analytics"><ArrowUpRight size={17} /></Link>
       </div>
-      <ul className="officer-disease-list">
-        {topDiseases.map((disease) => (
-          <li key={disease.name}>
-            <div className="officer-disease-heading"><strong>{disease.name}</strong><span>{disease.reports}<small> ({disease.percent}%)</small></span></div>
-            <div className="officer-progress-track"><span style={{ width: `${disease.percent * 2.3}%`, backgroundColor: disease.color }} /></div>
-          </li>
-        ))}
-      </ul>
+      {topDiseases.length === 0 ? (
+        <p style={{ fontSize: 13, color: '#64748b', margin: '12px 0' }}>
+          0 diseases detected yet.
+        </p>
+      ) : (
+        <ul className="officer-disease-list">
+          {topDiseases.map((disease) => (
+            <li key={disease.name}>
+              <div className="officer-disease-heading"><strong>{disease.name}</strong><span>{disease.reports}<small> ({disease.percent}%)</small></span></div>
+              <div className="officer-progress-track"><span style={{ width: `${Math.min(100, disease.percent)}%`, backgroundColor: disease.color }} /></div>
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   )
 }
 
-function OutbreaksCard() {
+function OutbreaksCard({ rows }) {
+  const flagged = useMemo(
+    () => rows.filter((r) => r.flagged || String(r.disease).toLowerCase().includes('uncertain')),
+    [rows],
+  )
+
   return (
     <Card className="officer-widget officer-outbreak-card">
       <div className="officer-widget-header">
-        <div className="officer-outbreak-title"><AlertTriangle size={17} /><div><h2>Active Outbreaks <span>(6)</span></h2><p>Requiring attention</p></div></div>
-        <Link className="officer-text-link" to="/officer/outbreak-alerts">View all <ArrowRight size={15} /></Link>
+        <div className="officer-outbreak-title"><AlertTriangle size={17} /><div><h2>Flagged / Alerts <span>({flagged.length})</span></h2><p>Uncertain or disagreed cases</p></div></div>
+        <Link className="officer-text-link" to="/officer/review-queue">Review queue <ArrowRight size={15} /></Link>
       </div>
-      <ul className="officer-outbreak-list">
-        {outbreaks.map((outbreak) => (
-          <li key={outbreak.area}>
-            <span className={`officer-risk-icon officer-risk-icon--${outbreak.tone}`}><AlertTriangle size={15} /></span>
-            <span className="officer-outbreak-copy"><strong>{outbreak.area}</strong><small>{outbreak.disease}</small></span>
-            <span className={`officer-risk-label officer-risk-label--${outbreak.tone}`}>{outbreak.risk}</span>
-            <strong className="officer-outbreak-increase">{outbreak.increase}</strong>
-          </li>
-        ))}
-      </ul>
-      <Link className="officer-outbreak-more" to="/officer/outbreak-alerts">Open outbreak monitoring <ArrowRight size={14} /></Link>
+      {flagged.length === 0 ? (
+        <p style={{ fontSize: 13, color: '#64748b', margin: '12px 0' }}>
+          0 active alerts or flagged anomalies.
+        </p>
+      ) : (
+        <ul className="officer-outbreak-list">
+          {flagged.slice(0, 4).map((item) => (
+            <li key={item.id}>
+              <span className="officer-risk-icon officer-risk-icon--warning"><AlertTriangle size={15} /></span>
+              <span className="officer-outbreak-copy"><strong>{item.village}</strong><small>{item.disease} in {item.crop}</small></span>
+              <span className="officer-risk-label officer-risk-label--warning">Review</span>
+              <strong className="officer-outbreak-increase">{item.confidence}%</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link className="officer-outbreak-more" to="/officer/review-queue">Open Review Queue <ArrowRight size={14} /></Link>
     </Card>
   )
 }
@@ -412,50 +425,55 @@ function resolveSyncedReportRow(report) {
       crop: report.mobile_prediction?.crop || 'Unknown',
       disease: canonicalDisease ?? report.mobile_prediction?.disease ?? 'Unknown',
       confidence: Math.round(report.mobile_prediction?.confidence ?? 0),
+      flagged: Boolean(report.hybrid_comparison?.disagreement_flagged || report.mobile_prediction?.is_uncertain),
       date: report.created_at,
     }
   }
   return report
 }
 
-function RecentReportsCard({ reportList = reports }) {
-  const rows = reportList.map(resolveSyncedReportRow)
+function RecentReportsCard({ rows }) {
   return (
     <Card className="officer-widget officer-reports-card">
       <div className="officer-widget-header">
-        <div className="officer-reports-title"><span><FileText size={17} /></span><div><h2>Recent Disease Reports</h2><p>Latest submissions from the field</p></div></div>
+        <div className="officer-reports-title"><span><FileText size={17} /></span><div><h2>Recent Disease Reports</h2><p>Live submissions from the field ({rows.length})</p></div></div>
         <Link className="officer-text-link" to="/officer/reports">View all reports <ArrowRight size={15} /></Link>
       </div>
-      <div className="officer-table-scroll">
-        <table className="officer-report-table">
-          <thead>
-            <tr><th>#</th><th>Report ID</th><th>Village</th><th>Taluka</th><th>District</th><th>Crop</th><th>Disease (Prediction)</th><th>Confidence</th><th>Date</th></tr>
-          </thead>
-          <tbody>
-            {rows.map((report, index) => (
-              <tr key={report.id}>
-                <td>{index + 1}</td>
-                <td><Link to={`/officer/reports?report=${report.id}`}>{report.id}</Link></td>
-                <td className="officer-report-village"><img src={leafPhoto} alt="" />{report.village}</td>
-                <td>{report.taluka}</td>
-                <td>{report.district}</td>
-                <td>{report.crop}</td>
-                <td><strong>{report.disease}</strong></td>
-                <td><span className="officer-confidence">{report.confidence}%</span></td>
-                <td>{report.date}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="officer-report-footnote"><CircleHelp size={13} /> Sample report records for dashboard preview</div>
+      {rows.length === 0 ? (
+        <p style={{ fontSize: 13, color: '#64748b', padding: '16px 4px', margin: 0 }}>
+          No crop reports uploaded yet. Capture and save a leaf image in the Farmer portal to see it here.
+        </p>
+      ) : (
+        <div className="officer-table-scroll">
+          <table className="officer-report-table">
+            <thead>
+              <tr><th>#</th><th>Report ID</th><th>Coordinates / Area</th><th>GPS Status</th><th>Region</th><th>Crop</th><th>Disease (Prediction)</th><th>Confidence</th><th>Date</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((report, index) => (
+                <tr key={report.id}>
+                  <td>{index + 1}</td>
+                  <td><Link to={`/officer/reports?report=${report.id}`}>{report.id}</Link></td>
+                  <td className="officer-report-village"><img src={leafPhoto} alt="" />{report.village}</td>
+                  <td>{report.taluka}</td>
+                  <td>{report.district}</td>
+                  <td>{report.crop}</td>
+                  <td><strong>{report.disease}</strong></td>
+                  <td><span className="officer-confidence">{report.confidence}%</span></td>
+                  <td>{report.date}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </Card>
   )
 }
 
-function downloadReportCsv() {
-  const header = ['Report ID', 'Village', 'Taluka', 'District', 'Crop', 'Predicted disease', 'Confidence', 'Date']
-  const rows = reports.map((report) => [
+function downloadReportCsv(rows) {
+  const header = ['Report ID', 'Coordinates / Area', 'GPS Status', 'Region', 'Crop', 'Predicted disease', 'Confidence', 'Date']
+  const csvRows = rows.map((report) => [
     report.id,
     report.village,
     report.taluka,
@@ -465,18 +483,18 @@ function downloadReportCsv() {
     `${report.confidence}%`,
     report.date,
   ])
-  const csv = [header, ...rows].map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n')
+  const csv = [header, ...csvRows].map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\r\n')
   const downloadUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = downloadUrl
-  link.download = 'cropguard-recent-reports-demo.csv'
+  link.download = 'cropguard-live-reports.csv'
   document.body.append(link)
   link.click()
   link.remove()
   window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000)
 }
 
-function QuickActionsCard() {
+function QuickActionsCard({ rows }) {
   const navigate = useNavigate()
   return (
     <Card className="officer-widget officer-quick-actions">
@@ -485,9 +503,9 @@ function QuickActionsCard() {
         <button type="button" onClick={() => navigate('/officer/reports?mode=upload')}><Camera size={19} /><span>Upload Field Report</span></button>
         <button type="button" onClick={() => navigate('/officer/advisories?mode=create')}><Megaphone size={19} /><span>Send Advisory</span></button>
         <button type="button" onClick={() => navigate('/officer/review-queue?mode=add-expert')}><UserRoundPlus size={19} /><span>Add Expert Review</span></button>
-        <button type="button" onClick={downloadReportCsv}><ArrowDownToLine size={19} /><span>Export Data</span></button>
+        <button type="button" onClick={() => downloadReportCsv(rows)}><ArrowDownToLine size={19} /><span>Export Data</span></button>
       </div>
-      <div className="officer-actions-note"><CheckCircle2 size={14} /> Data shown is for demonstration</div>
+      <div className="officer-actions-note"><CheckCircle2 size={14} /> Live backend report feed active</div>
     </Card>
   )
 }
@@ -497,7 +515,7 @@ const API_BASE =
   'http://127.0.0.1:8000/api/v1'
 
 export default function OfficerDashboard({ syncedReports = undefined } = {}) {
-  const [liveReports, setLiveReports] = useState(null)
+  const [liveReports, setLiveReports] = useState([])
 
   useEffect(() => {
     if (syncedReports !== undefined) return undefined
@@ -516,11 +534,11 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
         })
         if (!res.ok) return
         const data = await res.json()
-        if (!cancelled && Array.isArray(data) && data.length > 0) {
+        if (!cancelled && Array.isArray(data)) {
           setLiveReports(data)
         }
       } catch {
-        // Offline or backend unavailable: preserve demo preview.
+        // Offline or backend unavailable: remain at 0.
       }
     })()
     return () => {
@@ -528,14 +546,40 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
     }
   }, [syncedReports])
 
-  const activeReportList = syncedReports ?? liveReports ?? reports
+  const activeReportList = useMemo(
+    () => syncedReports ?? liveReports,
+    [liveReports, syncedReports],
+  )
+  const resolvedRows = useMemo(
+    () => activeReportList.map(resolveSyncedReportRow),
+    [activeReportList],
+  )
+  const gpsPinnedCount = useMemo(
+    () =>
+      activeReportList.filter(
+        (r) => typeof r.latitude === 'number' && typeof r.longitude === 'number',
+      ).length,
+    [activeReportList],
+  )
+  const uniqueDiseaseCount = useMemo(() => {
+    const set = new Set(
+      resolvedRows
+        .map((r) => r.disease)
+        .filter((d) => d && !String(d).toLowerCase().includes('healthy')),
+    )
+    return set.size
+  }, [resolvedRows])
+  const flaggedCount = useMemo(
+    () => resolvedRows.filter((r) => r.flagged).length,
+    [resolvedRows],
+  )
+
   const metrics = [
-    { label: 'Total Reports', value: '12,842', icon: Leaf, tone: 'green', note: '+24% vs last week', to: '/officer/reports' },
-    { label: 'Diseases Detected', value: '26', icon: Bug, tone: 'amber', note: 'Across monitored crops', to: '/officer/analytics' },
-    { label: 'Districts Monitored', value: '35', icon: MapPin, tone: 'green', note: '2011 Census boundaries', to: '/officer/surveillance-map' },
-    { label: 'Talukas', value: '358', icon: Layers, tone: 'mint', note: 'Across Maharashtra', to: '/officer/master-data' },
-    { label: 'Villages', value: '8,412', icon: House, tone: 'green', note: 'Reporting locations', to: '/officer/master-data' },
-    { label: 'Active Outbreaks', value: '6', icon: AlertTriangle, tone: 'red', note: '3 need attention', to: '/officer/outbreak-alerts' },
+    { label: 'Total Reports', value: String(resolvedRows.length), icon: Leaf, tone: 'green', note: 'Live synced submissions', to: '/officer/reports' },
+    { label: 'Diseases Detected', value: String(uniqueDiseaseCount), icon: Bug, tone: 'amber', note: 'Unique conditions', to: '/officer/analytics' },
+    { label: 'GPS Pinned Locations', value: String(gpsPinnedCount), icon: MapPin, tone: 'green', note: 'Plotted on Maharashtra map', to: '/officer/surveillance-map' },
+    { label: 'Districts Monitored', value: '35', icon: Layers, tone: 'mint', note: 'Maharashtra Census 2011', to: '/officer/master-data' },
+    { label: 'Flagged / Uncertain', value: String(flaggedCount), icon: AlertTriangle, tone: 'red', note: 'Needs officer review', to: '/officer/review-queue' },
   ]
 
   return (
@@ -543,8 +587,8 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
       <PageHeader
         eyebrow="Agriculture intelligence"
         title="Dashboard"
-        description="State-wide Crop Disease Surveillance – Maharashtra."
-        actions={<span className="officer-demo-chip"><i /> Live overview · Demo data</span>}
+        description="Live Crop Disease Surveillance – Maharashtra."
+        actions={<span className="officer-demo-chip"><i /> Live surveillance · Real data</span>}
       />
 
       <section className="officer-metrics-grid" aria-label="State-wide surveillance metrics">
@@ -556,7 +600,7 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
           <div className="officer-widget-header officer-map-header">
             <div className="officer-map-title">
               <span className="officer-map-title-icon"><MapPin size={19} /></span>
-              <div><h2>Maharashtra – Disease Intensity</h2><p>District view · sample intensity scores</p></div>
+              <div><h2>Maharashtra – Live Disease Map</h2><p>District view · real GPS crop pins</p></div>
             </div>
             <Link className="officer-text-link" to="/officer/surveillance-map">Open map <ArrowRight size={15} /></Link>
           </div>
@@ -564,21 +608,21 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
         </Card>
 
         <div className="officer-insights-grid">
-          <TrendCard />
-          <CropCard />
-          <DiseasesCard />
-          <OutbreaksCard />
+          <TrendCard rows={resolvedRows} />
+          <CropCard rows={resolvedRows} />
+          <DiseasesCard rows={resolvedRows} />
+          <OutbreaksCard rows={resolvedRows} />
         </div>
       </div>
 
       <div className="officer-lower-grid">
-        <RecentReportsCard reportList={activeReportList} />
-        <QuickActionsCard />
+        <RecentReportsCard rows={resolvedRows} />
+        <QuickActionsCard rows={resolvedRows} />
       </div>
 
       <footer className="officer-dashboard-footer">
         <span><Leaf size={14} /> CropGuard Agriculture Intelligence</span>
-        <span>Mock surveillance figures · Updated 16 Dec 2026</span>
+        <span>Live surveillance data · Synced from farmer reports</span>
       </footer>
     </div>
   )
