@@ -120,6 +120,10 @@ export const translations = {
     hybridAgreedLabel: 'मोबाईल व क्लाउड मॉडेल एकमत',
     hybridDisagreedLabel: 'मॉडेल मतभेद — तज्ज्ञ तपासणीसाठी पाठवले',
     expertVerifiedLabel: 'तज्ज्ञांनी तपासलेले निदान',
+    locationRequired: 'निकाल पाहण्यासाठी व नकाशावर रोग नोंदवण्यासाठी तुमचे GPS लोकेशन सुरू असणे आवश्यक आहे. कृपया लोकेशन परवानगी द्या.',
+    locationCapturing: 'GPS लोकेशन मिळवत आहे...',
+    locationCaptured: 'GPS लोकेशन जोडले',
+    enableLocationBtn: 'लोकेशन सुरू करा / पुन्हा प्रयत्न करा',
   },
   en: {
     appName: 'CropGuard',
@@ -242,6 +246,10 @@ export const translations = {
     hybridAgreedLabel: 'Mobile & cloud models agreed',
     hybridDisagreedLabel: 'Model disagreement — flagged for expert review',
     expertVerifiedLabel: 'Expert-verified diagnosis',
+    locationRequired: 'Location is required to view the disease result and mark it on the map. Please enable GPS/Location and allow permission.',
+    locationCapturing: 'Fetching GPS location...',
+    locationCaptured: 'GPS location captured',
+    enableLocationBtn: 'Enable / Retry Location',
   },
 }
 

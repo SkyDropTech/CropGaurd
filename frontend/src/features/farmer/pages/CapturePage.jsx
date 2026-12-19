@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { AlertTriangle, Camera, Check, ImagePlus, Leaf, RotateCcw, Sun } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { AlertTriangle, Camera, Check, ImagePlus, Leaf, MapPin, RotateCcw, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import sampleLeaf from '../../../assets/sample-tomato-leaf.png'
 import { MAHARASHTRA_CROPS, getMaharashtraCrop } from '../../../ml/maharashtraRegistry.ts'
@@ -12,18 +12,20 @@ export default function CapturePage() {
   const navigate = useNavigate()
   const { language, photo, selectedCrop, setPhoto, setSelectedCrop } = useFarmer()
   const [imageError, setImageError] = useState('')
+  const [locating, setLocating] = useState(false)
+  const [locationError, setLocationError] = useState('')
   const t = (key) => translate(language, key)
   const picker = usePhotoPicker({ language, onPhoto: handlePhoto })
   const cropMeta = selectedCrop !== 'auto' ? getMaharashtraCrop(selectedCrop) : undefined
 
-  function handlePhoto(selectedPhoto) {
-    setPhoto(selectedPhoto)
-    setImageError('')
-    if (
-      selectedPhoto &&
-      typeof navigator !== 'undefined' &&
-      navigator.geolocation
-    ) {
+  const requestLocation = useCallback(
+    (targetSrc) => {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        setLocationError(translate(language, 'locationRequired'))
+        return
+      }
+      setLocating(true)
+      setLocationError('')
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const coords = {
@@ -31,22 +33,40 @@ export default function CapturePage() {
             lng: Number(pos.coords.longitude.toFixed(6)),
           }
           setPhoto((prev) =>
-            prev && prev.src === selectedPhoto.src
+            prev && (!targetSrc || prev.src === targetSrc)
               ? { ...prev, coordinates: coords }
               : prev,
           )
+          setLocating(false)
+          setLocationError('')
         },
         () => {
-          // Respect permission denial; never invent coordinates.
+          setLocating(false)
+          setLocationError(translate(language, 'locationRequired'))
         },
         { enableHighAccuracy: true, timeout: 6000 },
       )
+    },
+    [language, setPhoto],
+  )
+
+  function handlePhoto(selectedPhoto) {
+    setPhoto(selectedPhoto)
+    setImageError('')
+    setLocationError('')
+    if (selectedPhoto) {
+      requestLocation(selectedPhoto.src)
     }
   }
 
   function startAnalysis() {
     if (!photo) {
       setImageError(t('analyzeFirst'))
+      return
+    }
+    if (!photo.coordinates) {
+      setLocationError(t('locationRequired'))
+      requestLocation(photo.src)
       return
     }
     navigate('/farmer/analyzing')
@@ -129,8 +149,54 @@ export default function CapturePage() {
             </button>
           </div>
 
-          {(picker.error || imageError) && (
-            <p className="farmer-form-error" role="alert">{picker.error || imageError}</p>
+          {(picker.error || imageError || locationError) && (
+            <p className="farmer-form-error" role="alert">{picker.error || imageError || locationError}</p>
+          )}
+
+          {photo && (
+            <div
+              role="status"
+              style={{
+                marginTop: 10,
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: photo.coordinates ? '1px solid #86efac' : '1px solid #fcd34d',
+                background: photo.coordinates ? '#f0fdf4' : '#fffbeb',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                flexWrap: 'wrap',
+                fontSize: 13,
+                color: photo.coordinates ? '#166534' : '#92400e',
+              }}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                <MapPin aria-hidden="true" size={16} />
+                {photo.coordinates
+                  ? `${t('locationCaptured')}: ${photo.coordinates.lat}, ${photo.coordinates.lng}`
+                  : locating
+                    ? t('locationCapturing')
+                    : t('locationRequired')}
+              </span>
+              {!photo.coordinates && !locating && (
+                <button
+                  className="farmer-text-button"
+                  onClick={() => requestLocation(photo.src)}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    border: '1px solid #d97706',
+                    background: '#fff',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                  type="button"
+                >
+                  {t('enableLocationBtn')}
+                </button>
+              )}
+            </div>
           )}
 
           <div className="capture-crop-select" style={{ marginTop: 12 }}>

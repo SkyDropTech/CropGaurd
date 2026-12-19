@@ -19,7 +19,7 @@ export default function ResultPage() {
   const [saveError, setSaveError] = useState('')
   const t = (key) => translate(language, key)
 
-  if (!photo) return <Navigate replace to="/farmer/capture" />
+  if (!photo || !photo.coordinates) return <Navigate replace to="/farmer/capture" />
 
   const cropLabel =
     language === 'mr'

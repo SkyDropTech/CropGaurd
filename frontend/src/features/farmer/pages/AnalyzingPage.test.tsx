@@ -52,7 +52,11 @@ describe('AnalyzingPage -> ResultPage on-device inference flow', () => {
           diagnosis: uncertainDiagnosis,
           isOnline: false,
           language: 'en',
-          photo: { name: 'leaf.jpg', src: 'data:image/jpeg;base64,ZmFrZQ==' },
+          photo: {
+            name: 'leaf.jpg',
+            src: 'data:image/jpeg;base64,ZmFrZQ==',
+            coordinates: { lat: 18.5204, lng: 73.8567 },
+          },
           setDiagnosis,
           submitReport: vi.fn(),
         }}
@@ -79,5 +83,36 @@ describe('AnalyzingPage -> ResultPage on-device inference flow', () => {
     )
     expect(screen.getByText('Uncertain / Unknown condition', { selector: 'strong' })).toBeInTheDocument()
     expect(screen.getByText(/not yet trained on PlantVillage/i)).toBeInTheDocument()
+  })
+
+  it('redirects farmer back to capture when location coordinates are missing on ResultPage', () => {
+    const ProviderComponent = FarmerContext.Provider as unknown as Provider<Record<string, unknown>>
+    render(
+      <ProviderComponent
+        value={{
+          diagnosis: {
+            classId: 'Tomato_Early_blight',
+            cropEn: 'Tomato',
+            diseaseEn: 'Early Blight',
+            confidence: 95,
+            isUncertain: false,
+          },
+          isOnline: true,
+          language: 'en',
+          photo: { name: 'leaf.jpg', src: 'data:image/jpeg;base64,ZmFrZQ==' },
+          setDiagnosis: vi.fn(),
+          submitReport: vi.fn(),
+        }}
+      >
+        <MemoryRouter initialEntries={['/farmer/result']}>
+          <Routes>
+            <Route element={<div>Capture Redirect Target</div>} path="/farmer/capture" />
+            <Route element={<ResultPage />} path="/farmer/result" />
+          </Routes>
+        </MemoryRouter>
+      </ProviderComponent>,
+    )
+
+    expect(screen.getByText('Capture Redirect Target')).toBeInTheDocument()
   })
 })
