@@ -16,6 +16,7 @@ import ReviewQueuePage from './features/officer/pages/ReviewQueuePage.jsx'
 import { LoadingSpinner } from './components/ui/index.jsx'
 
 const OfficerDashboard = lazy(() => import('./features/officer/pages/OfficerDashboard.jsx'))
+const SurveillanceMapPage = lazy(() => import('./features/officer/pages/SurveillanceMapPage.jsx'))
 
 export default function App() {
   return (
@@ -41,7 +42,14 @@ export default function App() {
             </Suspense>
           )}
         />
-        <Route path="surveillance-map" element={<OfficerSectionPage />} />
+        <Route
+          path="surveillance-map"
+          element={(
+            <Suspense fallback={<div className="officer-route-loading"><LoadingSpinner label="Loading surveillance map…" /></div>}>
+              <SurveillanceMapPage />
+            </Suspense>
+          )}
+        />
         <Route path="reports" element={<OfficerSectionPage />} />
         <Route path="outbreak-alerts" element={<OfficerSectionPage />} />
         <Route path="review-queue" element={<ReviewQueuePage />} />

@@ -520,7 +520,7 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
   useEffect(() => {
     if (syncedReports !== undefined) return undefined
     let cancelled = false
-    ;(async () => {
+    const loadReports = async () => {
       try {
         const tokenRes = await fetch(`${API_BASE}/auth/token`, {
           method: 'POST',
@@ -540,9 +540,14 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
       } catch {
         // Offline or backend unavailable: remain at 0.
       }
-    })()
+    }
+    void loadReports()
+    const timer = window.setInterval(() => {
+      void loadReports()
+    }, 10000)
     return () => {
       cancelled = true
+      window.clearInterval(timer)
     }
   }, [syncedReports])
 
