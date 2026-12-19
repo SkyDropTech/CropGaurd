@@ -40,7 +40,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom'
 import { Badge, Card, PageHeader } from '../../../components/ui/index.jsx'
 import { getCanonicalDiseaseLabel } from '../../../ml/plantVillageClasses.ts'
-import { findDistrictForCoordinates } from '../geoUtils.ts'
+import { findTalukaForCoordinates } from '../geoUtils.ts'
 import leafPhoto from '../../../assets/sample-tomato-leaf.png'
 
 const CHART_PALETTE = ['#16a34a', '#f5c542', '#3b9df5', '#8b5cf6', '#f97316', '#94a3b8']
@@ -54,51 +54,31 @@ function MapBounds({ layerRef, selectedDistrict }) {
 
     let selectedLayer
     geoJsonLayer.eachLayer((layer) => {
-      if (layer.feature?.properties?.district === selectedDistrict) selectedLayer = layer
+      const p = layer.feature?.properties
+      const key = p?.sdtname ? `${p.sdtname} (${p.dtname || ''})` : p?.district
+      if (key === selectedDistrict) selectedLayer = layer
     })
 
     const bounds = selectedLayer?.getBounds() ?? geoJsonLayer.getBounds()
     if (bounds.isValid()) {
-      map.fitBounds(bounds, { padding: [12, 12], maxZoom: selectedDistrict ? 8 : 6 })
+      map.fitBounds(bounds, { padding: [12, 12], maxZoom: selectedDistrict ? 10 : 6 })
     }
   }, [layerRef, map, selectedDistrict])
 
   return null
 }
 
-function DistrictIntensityMap({ reportList = [] }) {
-  const [selectedDistrict, setSelectedDistrict] = useState('')
-  const [districtData, setDistrictData] = useState(null)
-  const [loadError, setLoadError] = useState('')
+function getTalukaKey(props) {
+  return props?.sdtname ? `${props.sdtname} (${props.dtname || ''})` : (props?.district || '')
+}
+
+function DistrictIntensityMap({ reportList = [], talukaData = null, loadError = '' }) {
+  const [selectedTaluka, setSelectedTaluka] = useState('')
   const layerRef = useRef(null)
-  const districts = districtData?.features ?? []
+  const talukas = talukaData?.features ?? []
 
-  useEffect(() => {
-    const controller = new AbortController()
-    fetch('/data/maharashtra-districts.geojson', { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`District boundary request failed with status ${response.status}.`)
-        }
-        return response.json()
-      })
-      .then((data) => {
-        if (data.type !== 'FeatureCollection' || !Array.isArray(data.features) || data.features.length !== 35) {
-          throw new TypeError('District boundary data must contain the 35 Census 2011 Maharashtra districts.')
-        }
-        setDistrictData(data)
-      })
-      .catch((error) => {
-        if (error.name === 'AbortError') return
-        console.error('Unable to load Maharashtra district boundary data.', error)
-        setLoadError('District boundaries could not be loaded. Please reload the dashboard to try again.')
-      })
-
-    return () => controller.abort()
-  }, [])
-
-  const selectedFeature = districts.find(
-    (feature) => feature.properties.district === selectedDistrict,
+  const selectedFeature = talukas.find(
+    (feature) => getTalukaKey(feature.properties) === selectedTaluka,
   )
 
   const gpsReports = useMemo(
@@ -109,72 +89,74 @@ function DistrictIntensityMap({ reportList = [] }) {
     [reportList],
   )
 
-  const districtCounts = useMemo(() => {
+  const talukaCounts = useMemo(() => {
     const map = new Map()
-    if (!districtData) return map
+    if (!talukaData) return map
     for (const r of gpsReports) {
-      const dist = findDistrictForCoordinates(r.latitude, r.longitude, districtData)
-      if (!dist) continue
+      const match = findTalukaForCoordinates(r.latitude, r.longitude, talukaData)
+      if (!match) continue
+      const key = `${match.taluka} (${match.district})`
       const row = resolveSyncedReportRow(r)
       const isHealthy = String(row.disease).toLowerCase().includes('healthy')
-      const entry = map.get(dist) || { total: 0, diseased: 0, flagged: 0, healthy: 0 }
+      const entry = map.get(key) || { total: 0, diseased: 0, flagged: 0, healthy: 0 }
       entry.total += 1
       if (row.flagged) entry.flagged += 1
       else if (isHealthy) entry.healthy += 1
       else entry.diseased += 1
-      map.set(dist, entry)
+      map.set(key, entry)
     }
     return map
-  }, [districtData, gpsReports])
+  }, [gpsReports, talukaData])
 
-  const styleDistrict = useCallback(
+  const styleTaluka = useCallback(
     (feature) => {
-      const name = feature.properties.district
-      const selected = name === selectedDistrict
-      const counts = districtCounts.get(name)
-      let fillColor = '#dcfce7'
+      const key = getTalukaKey(feature.properties)
+      const selected = key === selectedTaluka
+      const counts = talukaCounts.get(key)
+      let fillColor = '#f1f5f9'
       let fillOpacity = 0.55
       if (counts) {
         if (counts.diseased > 0) {
-          fillColor = '#fca5a5'
-          fillOpacity = 0.78
-        } else if (counts.flagged > 0) {
-          fillColor = '#fcd34d'
-          fillOpacity = 0.75
-        } else if (counts.healthy > 0) {
-          fillColor = '#86efac'
+          fillColor = '#ef4444'
           fillOpacity = 0.72
+        } else if (counts.flagged > 0) {
+          fillColor = '#f59e0b'
+          fillOpacity = 0.7
+        } else if (counts.healthy > 0) {
+          fillColor = '#22c55e'
+          fillOpacity = 0.65
         }
       }
       if (selected) {
-        fillOpacity = 0.9
+        fillOpacity = 0.88
       }
       return {
-        color: selected ? '#064e3b' : '#ffffff',
+        color: selected ? '#064e3b' : '#cbd5e1',
         fillColor,
         fillOpacity,
         opacity: 1,
-        weight: selected ? 2.5 : 1,
+        weight: selected ? 2 : 0.7,
       }
     },
-    [districtCounts, selectedDistrict],
+    [selectedTaluka, talukaCounts],
   )
 
-  const handleEachDistrict = useCallback(
+  const handleEachTaluka = useCallback(
     (feature, layer) => {
-      const name = feature.properties.district
-      const counts = districtCounts.get(name)
+      const p = feature.properties
+      const key = getTalukaKey(p)
+      const counts = talukaCounts.get(key)
       const summary = counts
-        ? `${name}: ${counts.total} report(s) (${counts.diseased} diseased, ${counts.flagged} flagged, ${counts.healthy} healthy)`
-        : `${name}: 0 reports`
+        ? `${p.sdtname}, ${p.dtname}: ${counts.total} report(s) (${counts.diseased} diseased, ${counts.flagged} flagged, ${counts.healthy} healthy)`
+        : `${p.sdtname}, ${p.dtname}: 0 reports`
       layer.bindTooltip(summary, { sticky: true })
-      layer.on('click', () => setSelectedDistrict(name))
+      layer.on('click', () => setSelectedTaluka(key))
     },
-    [districtCounts],
+    [talukaCounts],
   )
 
   if (loadError) return <div className="officer-map-message officer-map-message--error" role="alert">{loadError}</div>
-  if (!districtData) return <div className="officer-map-message" role="status">Loading 2011 district boundaries…</div>
+  if (!talukaData) return <div className="officer-map-message" role="status">Loading 360 Maharashtra taluka boundaries…</div>
 
   return (
     <div className="officer-map-layout">
@@ -183,35 +165,37 @@ function DistrictIntensityMap({ reportList = [] }) {
           center={[19.4, 75.6]}
           zoom={6}
           minZoom={5}
-          maxZoom={9}
+          maxZoom={11}
           zoomControl={false}
           scrollWheelZoom={false}
           className="officer-leaflet-map"
         >
           <GeoJSON
-            key={`${selectedDistrict}-${gpsReports.length}`}
+            key={`${selectedTaluka}-${gpsReports.length}`}
             ref={layerRef}
-            data={districtData}
-            style={styleDistrict}
-            onEachFeature={handleEachDistrict}
+            data={talukaData}
+            style={styleTaluka}
+            onEachFeature={handleEachTaluka}
           />
           {gpsReports.map((r) => {
-            const row = resolveSyncedReportRow(r)
+            const row = resolveSyncedReportRow(r, talukaData)
             const isHealthy = String(row.disease).toLowerCase().includes('healthy')
             return (
               <CircleMarker
                 key={row.id}
                 center={[r.latitude, r.longitude]}
-                radius={8}
+                radius={7}
                 pathOptions={{
                   color: isHealthy ? '#166534' : '#991b1b',
                   fillColor: isHealthy ? '#22c55e' : '#ef4444',
-                  fillOpacity: 0.9,
+                  fillOpacity: 0.95,
                   weight: 2,
                 }}
               >
                 <Popup>
                   <strong>{row.crop} — {row.disease}</strong>
+                  <br />
+                  Taluka: {row.taluka}, {row.district}
                   <br />
                   Confidence: {row.confidence}%
                   <br />
@@ -220,14 +204,15 @@ function DistrictIntensityMap({ reportList = [] }) {
               </CircleMarker>
             )
           })}
-          <MapBounds layerRef={layerRef} selectedDistrict={selectedDistrict} />
+          <MapBounds layerRef={layerRef} selectedDistrict={selectedTaluka} />
           <ZoomControl position="bottomleft" />
           <ScaleControl position="bottomleft" imperial={false} />
         </MapContainer>
         <div className="officer-map-legend" aria-label="Map marker legend">
-          <strong>LIVE DETECTIONS ({gpsReports.length})</strong>
-          <span><i className="intensity-dot intensity-dot--critical" />Diseased crop pin</span>
-          <span><i className="intensity-dot intensity-dot--low" />Healthy crop pin</span>
+          <strong>TALUKA DETECTIONS ({gpsReports.length})</strong>
+          <span><i className="intensity-dot intensity-dot--critical" />Diseased taluka</span>
+          <span><i className="intensity-dot intensity-dot--high" />Flagged / uncertain</span>
+          <span><i className="intensity-dot intensity-dot--low" />Healthy taluka</span>
         </div>
       </div>
       <div className="officer-map-footer">
@@ -235,34 +220,33 @@ function DistrictIntensityMap({ reportList = [] }) {
           {selectedFeature ? (
             <>
               <span className="officer-map-selection-icon"><MapPin size={16} /></span>
-              <span><strong>{selectedDistrict}</strong><small>{gpsReports.length} live GPS pins plotted on map</small></span>
+              <span><strong>{selectedTaluka}</strong><small>{talukaCounts.get(selectedTaluka)?.total || 0} report(s) in this taluka</small></span>
             </>
           ) : (
             <span className="officer-map-hint">
               {gpsReports.length > 0
-                ? `${gpsReports.length} live crop detection pin(s) plotted on Maharashtra map.`
-                : '0 detections plotted yet. Upload a crop image with location to pin it here.'}
+                ? `${gpsReports.length} report(s) mapped to exact Maharashtra talukas.`
+                : '0 detections plotted yet. Upload a crop image with location to color its taluka.'}
             </span>
           )}
         </div>
         <label className="officer-map-select">
-          <span className="visually-hidden">Select a district</span>
-          <select value={selectedDistrict} onChange={(event) => setSelectedDistrict(event.target.value)}>
-            <option value="">Select district</option>
-            {districts.map((feature) => (
-              <option key={feature.properties.censusDistrictCode} value={feature.properties.district}>
-                {feature.properties.district}
-              </option>
-            ))}
+          <span className="visually-hidden">Select a taluka</span>
+          <select value={selectedTaluka} onChange={(event) => setSelectedTaluka(event.target.value)}>
+            <option value="">Select taluka</option>
+            {talukas.map((feature) => {
+              const key = getTalukaKey(feature.properties)
+              return (
+                <option key={feature.properties.sdtcode11 || key} value={key}>
+                  {key}
+                </option>
+              )
+            })}
           </select>
         </label>
       </div>
       <p className="officer-map-source">
-        2011 district boundaries (35 districts). Boundary source:{' '}
-        <a href="https://github.com/datameet/maps/tree/master/Districts/Census_2011" target="_blank" rel="noreferrer">
-          DataMeet / Census of India
-        </a>{' '}
-        · <a href="https://creativecommons.org/licenses/by/2.5/in/" target="_blank" rel="noreferrer">CC BY 2.5 India</a>
+        Maharashtra Sub-District / Taluka boundaries (360 talukas). Only affected talukas are colored.
       </p>
     </div>
   )
@@ -452,20 +436,23 @@ function OutbreaksCard({ rows }) {
   )
 }
 
-function resolveSyncedReportRow(report) {
+function resolveSyncedReportRow(report, talukaData = null) {
   if (report.server_report_id) {
     const classId = report.mobile_prediction?.class_id
     const canonicalDisease = getCanonicalDiseaseLabel(classId)
     const hasCoords =
       typeof report.latitude === 'number' &&
       typeof report.longitude === 'number'
+    const match = hasCoords
+      ? findTalukaForCoordinates(report.latitude, report.longitude, talukaData)
+      : null
     return {
       id: report.client_report_id || report.server_report_id,
       village: hasCoords
         ? `${report.latitude.toFixed(4)}, ${report.longitude.toFixed(4)}`
         : (report.farmer_id || 'Field'),
-      taluka: hasCoords ? 'GPS Verified' : '—',
-      district: 'Maharashtra',
+      taluka: match?.taluka || (hasCoords ? 'GPS Verified' : '—'),
+      district: match?.district || 'Maharashtra',
       crop: report.mobile_prediction?.crop || 'Unknown',
       disease: canonicalDisease ?? report.mobile_prediction?.disease ?? 'Unknown',
       confidence: Math.round(report.mobile_prediction?.confidence ?? 0),
@@ -491,7 +478,7 @@ function RecentReportsCard({ rows }) {
         <div className="officer-table-scroll">
           <table className="officer-report-table">
             <thead>
-              <tr><th>#</th><th>Report ID</th><th>Coordinates / Area</th><th>GPS Status</th><th>Region</th><th>Crop</th><th>Disease (Prediction)</th><th>Confidence</th><th>Date</th></tr>
+              <tr><th>#</th><th>Report ID</th><th>GPS Coordinates</th><th>Taluka</th><th>District</th><th>Crop</th><th>Disease (Prediction)</th><th>Confidence</th><th>Date</th></tr>
             </thead>
             <tbody>
               {rows.map((report, index) => (
@@ -560,6 +547,31 @@ const API_BASE =
 
 export default function OfficerDashboard({ syncedReports = undefined } = {}) {
   const [liveReports, setLiveReports] = useState([])
+  const [talukaData, setTalukaData] = useState(null)
+  const [mapLoadError, setMapLoadError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/data/maharashtra-talukas.geojson', { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`Taluka boundary request failed with status ${response.status}.`)
+        }
+        return response.json()
+      })
+      .then((data) => {
+        if (data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
+          throw new TypeError('Taluka boundary data must be a FeatureCollection.')
+        }
+        setTalukaData(data)
+      })
+      .catch((error) => {
+        if (error.name === 'AbortError') return
+        console.error('Unable to load Maharashtra taluka boundary data.', error)
+        setMapLoadError('Taluka boundaries could not be loaded. Please reload the dashboard to try again.')
+      })
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     if (syncedReports !== undefined) return undefined
@@ -600,8 +612,8 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
     [liveReports, syncedReports],
   )
   const resolvedRows = useMemo(
-    () => activeReportList.map(resolveSyncedReportRow),
-    [activeReportList],
+    () => activeReportList.map((r) => resolveSyncedReportRow(r, talukaData)),
+    [activeReportList, talukaData],
   )
   const gpsPinnedCount = useMemo(
     () =>
@@ -649,11 +661,15 @@ export default function OfficerDashboard({ syncedReports = undefined } = {}) {
           <div className="officer-widget-header officer-map-header">
             <div className="officer-map-title">
               <span className="officer-map-title-icon"><MapPin size={19} /></span>
-              <div><h2>Maharashtra – Live Disease Map</h2><p>District view · real GPS crop pins</p></div>
+              <div><h2>Maharashtra – Taluka Disease Map</h2><p>Taluka view · only affected talukas colored</p></div>
             </div>
             <Link className="officer-text-link" to="/officer/surveillance-map">Open map <ArrowRight size={15} /></Link>
           </div>
-          <DistrictIntensityMap reportList={activeReportList} />
+          <DistrictIntensityMap
+            loadError={mapLoadError}
+            reportList={activeReportList}
+            talukaData={talukaData}
+          />
         </Card>
 
         <div className="officer-insights-grid">

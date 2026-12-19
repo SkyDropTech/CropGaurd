@@ -1,8 +1,11 @@
-export interface DistrictFeature {
+export interface GeoFeature {
   type: string
   properties: {
-    district: string
+    district?: string
+    dtname?: string
+    sdtname?: string
     censusDistrictCode?: string
+    sdtcode11?: string
     [key: string]: unknown
   }
   geometry: {
@@ -11,9 +14,14 @@ export interface DistrictFeature {
   }
 }
 
-export interface DistrictFeatureCollection {
+export interface GeoFeatureCollection {
   type: 'FeatureCollection'
-  features: DistrictFeature[]
+  features: GeoFeature[]
+}
+
+export interface TalukaMatch {
+  taluka: string
+  district: string
 }
 
 function pointInRing(lng: number, lat: number, ring: number[][]): boolean {
@@ -40,14 +48,29 @@ function pointInPolygonCoords(lng: number, lat: number, rings: number[][][]): bo
   return true
 }
 
+function containsPoint(feature: GeoFeature, lng: number, lat: number): boolean {
+  const geom = feature.geometry
+  if (!geom) return false
+  if (geom.type === 'Polygon') {
+    return pointInPolygonCoords(lng, lat, geom.coordinates as number[][][])
+  }
+  if (geom.type === 'MultiPolygon') {
+    const polys = geom.coordinates as number[][][][]
+    for (const poly of polys) {
+      if (pointInPolygonCoords(lng, lat, poly)) return true
+    }
+  }
+  return false
+}
+
 /**
- * Finds the Maharashtra district name containing (lat, lng) using the loaded 2011 Census GeoJSON.
+ * Finds the Maharashtra Taluka and District containing (lat, lng) using maharashtra-talukas.geojson.
  */
-export function findDistrictForCoordinates(
+export function findTalukaForCoordinates(
   lat: number | null | undefined,
   lng: number | null | undefined,
-  collection: DistrictFeatureCollection | null | undefined,
-): string | null {
+  collection: GeoFeatureCollection | null | undefined,
+): TalukaMatch | null {
   if (
     typeof lat !== 'number' ||
     typeof lng !== 'number' ||
@@ -57,20 +80,22 @@ export function findDistrictForCoordinates(
   }
 
   for (const feature of collection.features) {
-    const geom = feature.geometry
-    if (!geom) continue
-    if (geom.type === 'Polygon') {
-      if (pointInPolygonCoords(lng, lat, geom.coordinates as number[][][])) {
-        return feature.properties?.district || null
-      }
-    } else if (geom.type === 'MultiPolygon') {
-      const polys = geom.coordinates as number[][][][]
-      for (const poly of polys) {
-        if (pointInPolygonCoords(lng, lat, poly)) {
-          return feature.properties?.district || null
-        }
+    if (containsPoint(feature, lng, lat)) {
+      const taluka = String(feature.properties?.sdtname || feature.properties?.district || '').trim()
+      const district = String(feature.properties?.dtname || feature.properties?.district || 'Maharashtra').trim()
+      if (taluka) {
+        return { taluka, district }
       }
     }
   }
   return null
+}
+
+export function findDistrictForCoordinates(
+  lat: number | null | undefined,
+  lng: number | null | undefined,
+  collection: GeoFeatureCollection | null | undefined,
+): string | null {
+  const match = findTalukaForCoordinates(lat, lng, collection)
+  return match ? match.district : null
 }

@@ -19,7 +19,7 @@ import {
 } from 'react-leaflet'
 import { Badge, Card, PageHeader } from '../../../components/ui/index.jsx'
 import { getCanonicalDiseaseLabel } from '../../../ml/plantVillageClasses.ts'
-import { findDistrictForCoordinates } from '../geoUtils.ts'
+import { findTalukaForCoordinates } from '../geoUtils.ts'
 
 const API_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE_URL) ||
@@ -222,7 +222,7 @@ export default function SurveillanceMapPage({ initialItems = undefined } = {}) {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch('/data/maharashtra-districts.geojson', { signal: controller.signal })
+    fetch('/data/maharashtra-talukas.geojson', { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.type === 'FeatureCollection') setDistrictData(data)
@@ -253,18 +253,19 @@ export default function SurveillanceMapPage({ initialItems = undefined } = {}) {
     [filteredItems],
   )
 
-  const districtCounts = useMemo(() => {
+  const talukaCounts = useMemo(() => {
     const map = new Map()
     if (!districtData) return map
     for (const item of gpsItems) {
-      const dist = findDistrictForCoordinates(item.lat, item.lng, districtData)
-      if (!dist) continue
-      const entry = map.get(dist) || { total: 0, diseased: 0, flagged: 0, healthy: 0 }
+      const match = findTalukaForCoordinates(item.lat, item.lng, districtData)
+      if (!match) continue
+      const key = `${match.taluka} (${match.district})`
+      const entry = map.get(key) || { total: 0, diseased: 0, flagged: 0, healthy: 0 }
       entry.total += 1
       if (item.category === 'diseased') entry.diseased += 1
       else if (item.category === 'flagged') entry.flagged += 1
       else entry.healthy += 1
-      map.set(dist, entry)
+      map.set(key, entry)
     }
     return map
   }, [districtData, gpsItems])
@@ -398,35 +399,37 @@ export default function SurveillanceMapPage({ initialItems = undefined } = {}) {
                   ref={layerRef}
                   data={districtData}
                   style={(feature) => {
-                    const name = feature?.properties?.district
-                    const counts = districtCounts.get(name)
-                    let fillColor = '#dcfce7'
+                    const p = feature?.properties
+                    const key = p?.sdtname ? `${p.sdtname} (${p.dtname || ''})` : p?.district
+                    const counts = talukaCounts.get(key)
+                    let fillColor = '#f1f5f9'
                     let fillOpacity = 0.45
                     if (counts) {
                       if (counts.diseased > 0) {
-                        fillColor = '#fca5a5'
+                        fillColor = '#ef4444'
                         fillOpacity = 0.72
                       } else if (counts.flagged > 0) {
-                        fillColor = '#fcd34d'
+                        fillColor = '#f59e0b'
                         fillOpacity = 0.7
                       } else if (counts.healthy > 0) {
-                        fillColor = '#86efac'
-                        fillOpacity = 0.68
+                        fillColor = '#22c55e'
+                        fillOpacity = 0.65
                       }
                     }
                     return {
-                      color: '#166534',
+                      color: '#94a3b8',
                       fillColor,
                       fillOpacity,
-                      weight: 1,
+                      weight: 0.7,
                     }
                   }}
                   onEachFeature={(feature, layer) => {
-                    const name = feature.properties.district
-                    const counts = districtCounts.get(name)
+                    const p = feature.properties
+                    const key = p?.sdtname ? `${p.sdtname} (${p.dtname || ''})` : p?.district
+                    const counts = talukaCounts.get(key)
                     const label = counts
-                      ? `${name}: ${counts.total} detection(s) (${counts.diseased} diseased, ${counts.flagged} flagged, ${counts.healthy} healthy)`
-                      : `${name}: 0 detections`
+                      ? `${p.sdtname}, ${p.dtname}: ${counts.total} detection(s) (${counts.diseased} diseased, ${counts.flagged} flagged, ${counts.healthy} healthy)`
+                      : `${p.sdtname}, ${p.dtname}: 0 detections`
                     layer.bindTooltip(label, { sticky: true })
                   }}
                 />
